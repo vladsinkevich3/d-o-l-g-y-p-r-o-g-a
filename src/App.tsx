@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   BarChart3,
   CalendarClock,
+  Check,
   Cloud,
   CloudOff,
   Download,
@@ -11,6 +12,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Palette,
   Plus,
   ReceiptText,
   Sun,
@@ -67,14 +69,21 @@ import {
 import { exportLedgerToExcel } from './utils/excelExport';
 import { fetchLatestExchangeRates } from './utils/exchangeRates';
 import {
+  getThemeCssVars,
+  getThemePalette,
+  isValidPaletteId,
+  PaletteId,
+  THEME_PALETTES,
+} from './utils/themePalettes';
+import {
   getSeedCategories,
   getSeedPeople,
   getSeedSchedules,
   getSeedTransactions,
 } from './utils/seedData';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
 type TabId = 'overview' | 'transactions' | 'schedules' | 'summary' | 'people';
-type ThemeMode = 'system' | 'light' | 'dark';
 
 const LS_KEYS = {
   people: 'balans_people_v2',
@@ -83,6 +92,7 @@ const LS_KEYS = {
   schedules: 'balans_schedules_v2',
   receipts: 'balans_receipts_v2',
   themeMode: 'balans_theme_mode_v2',
+  paletteId: 'balans_palette_v2',
   baseCurrency: 'balans_base_currency_v2',
   rates: 'balans_rates_v2',
   autoUpdateRates: 'balans_auto_rates_v2',
@@ -116,9 +126,21 @@ export default function App() {
       return 'system';
     }
   });
+  const [paletteId, setPaletteId] = useState<PaletteId>(() => {
+    try {
+      const saved = localStorage.getItem(LS_KEYS.paletteId);
+      if (isValidPaletteId(saved)) return saved;
+      return 'ocean';
+    } catch {
+      return 'ocean';
+    }
+  });
+  const [paletteMenuOpen, setPaletteMenuOpen] = useState(false);
+  const paletteMenuRef = useRef<HTMLDivElement | null>(null);
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemDark);
 
   const isDark = themeMode === 'dark' || (themeMode === 'system' && systemPrefersDark);
+  const activePalette = useMemo(() => getThemePalette(paletteId), [paletteId]);
 
   const [baseCurrency, setBaseCurrency] = useState<CurrencyCode>(() =>
     readStorage<CurrencyCode>(LS_KEYS.baseCurrency, () => 'BYN')
@@ -191,7 +213,7 @@ export default function App() {
     return () => mql.removeListener(handler);
   }, []);
 
-  // Apply resolved dark class to <html> and persist user mode preference
+  // Apply resolved dark class, palette CSS custom properties & persist user preferences
   useEffect(() => {
     const root = document.documentElement;
     if (isDark) {
@@ -199,12 +221,37 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    root.dataset.palette = paletteId;
+    const cssVars = getThemeCssVars(paletteId, isDark);
+    for (const [prop, val] of Object.entries(cssVars)) {
+      root.style.setProperty(prop, val);
+    }
     try {
       localStorage.setItem(LS_KEYS.themeMode, themeMode);
+      localStorage.setItem(LS_KEYS.paletteId, paletteId);
     } catch {
       // ignore
     }
-  }, [isDark, themeMode]);
+  }, [isDark, themeMode, paletteId]);
+
+  // Close palette popover on outside click / Escape
+  useEffect(() => {
+    if (!paletteMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (paletteMenuRef.current && !paletteMenuRef.current.contains(e.target as Node)) {
+        setPaletteMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPaletteMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [paletteMenuOpen]);
 
   const cycleThemeMode = () => {
     setThemeMode((prev) => (prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'));
@@ -596,28 +643,31 @@ export default function App() {
     themeMode === 'system' ? 'Авто' : themeMode === 'light' ? 'Светлая' : 'Тёмная';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
-      {/* 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-8">
+    <div className="min-h-screen liquid-canvas text-slate-900 dark:text-slate-100 transition-colors">
+      {/* 3-Zone Top Bar Contract (Liquid Glass) */}
+      <header className="sticky top-0 z-30 glass-header">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[52px] sm:h-16 flex items-center justify-between gap-3 sm:gap-8">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
-            className="text-lg font-display font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
+            className="text-lg font-display font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
           >
             Баланс
           </button>
 
-          <nav aria-label="Основная навигация" className="hidden md:flex items-center gap-6">
+          <nav
+            aria-label="Основная навигация"
+            className="hidden md:flex items-center gap-1 p-1 glass-track rounded-full"
+          >
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                className={`px-3.5 py-1.5 text-sm font-medium rounded-full transition-all whitespace-nowrap shrink-0 ${
                   activeTab === item.id
-                    ? 'text-slate-900 dark:text-slate-100 border-slate-900 dark:border-slate-100'
-                    : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'glass-segment-active text-slate-900 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {item.label}
@@ -629,7 +679,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleOpenNewTx({ bulk: true })}
-              className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[38px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-medium glass-control text-slate-900 dark:text-white rounded-full whitespace-nowrap shrink-0"
             >
               <Users className="w-4 h-4" />
               <span>Массово</span>
@@ -637,7 +687,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleOpenNewTx()}
-              className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              className="min-h-[38px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium glass-accent-btn rounded-full whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>Запись</span>
@@ -648,8 +698,8 @@ export default function App() {
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-24 sm:py-8 space-y-6">
         {/* Workspace Utility Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200/80 dark:border-slate-800/80">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-900/[0.06] dark:border-white/[0.08]">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-700 dark:text-slate-300">
             <div className="flex items-center gap-2">
               <label htmlFor="base-currency-select" className="text-slate-500 dark:text-slate-400">
                 Валюта:
@@ -658,7 +708,7 @@ export default function App() {
                 id="base-currency-select"
                 value={baseCurrency}
                 onChange={(e) => handleBaseCurrencyChange(e.target.value as CurrencyCode)}
-                className="min-h-[36px] sm:min-h-0 px-2 py-1 text-xs font-mono-num bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100"
+                className="min-h-[36px] sm:min-h-0 px-2.5 py-1 text-xs font-mono-num glass-control rounded-full text-slate-900 dark:text-white"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -681,7 +731,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 underline underline-offset-2"
+                  className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
                 >
                   <LogOut className="w-3 h-3" />
                   <span>Выйти</span>
@@ -707,11 +757,86 @@ export default function App() {
             <button
               type="button"
               onClick={handleQuickExcelExport}
-              className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Excel</span>
             </button>
+
+            <div className="relative" ref={paletteMenuRef}>
+              <button
+                type="button"
+                onClick={() => setPaletteMenuOpen((open) => !open)}
+                aria-expanded={paletteMenuOpen}
+                aria-haspopup="true"
+                aria-label={`Цветовая гамма: ${activePalette.name}`}
+                className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: isDark ? activePalette.swatchDark : activePalette.swatchLight,
+                  }}
+                  aria-hidden="true"
+                />
+                <Palette className="w-3.5 h-3.5 hidden sm:inline" />
+                <span>{activePalette.name}</span>
+              </button>
+
+              {paletteMenuOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Выбор цветовой гаммы"
+                  className="absolute right-0 mt-2 w-64 glass-sheet rounded-2xl p-3 z-50 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Цветовая гамма
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Liquid Glass
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    {THEME_PALETTES.map((p) => {
+                      const selected = p.id === paletteId;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setPaletteId(p.id);
+                            setPaletteMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors ${
+                            selected
+                              ? 'bg-accent-soft text-slate-900 dark:text-white'
+                              : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className="w-4 h-4 rounded-full shrink-0 ring-1 ring-black/10 dark:ring-white/20"
+                              style={{
+                                backgroundColor: isDark ? p.swatchDark : p.swatchLight,
+                              }}
+                              aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold truncate">{p.name}</div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {p.description}
+                              </div>
+                            </div>
+                          </div>
+                          {selected && <Check className="w-4 h-4 text-accent shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
@@ -722,7 +847,7 @@ export default function App() {
                   : `Текущая тема: ${themeButtonLabel}`
               }
               aria-label={`Тема оформления: ${themeButtonLabel}. Нажмите для переключения`}
-              className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
             >
               {themeMode === 'system' ? (
                 <Monitor className="w-3.5 h-3.5" />
@@ -739,7 +864,7 @@ export default function App() {
         {bannerError && (
           <div
             role="alert"
-            className="p-3.5 text-xs bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-lg flex items-center justify-between gap-3"
+            className="p-3.5 text-xs glass-panel border-rose-300/60 dark:border-rose-700/60 text-rose-800 dark:text-rose-200 rounded-2xl flex items-center justify-between gap-3"
           >
             <span>{bannerError}</span>
             <button
@@ -814,6 +939,11 @@ export default function App() {
             ratesSource={ratesSource}
             ratesRefreshing={ratesRefreshing}
             ratesError={ratesError}
+            paletteId={paletteId}
+            themeMode={themeMode}
+            isDark={isDark}
+            onSelectPalette={setPaletteId}
+            onSelectThemeMode={setThemeMode}
             onToggleAutoUpdateRates={setAutoUpdateRates}
             onRefreshRates={() => handleRefreshRates(false)}
             onAddPersonClick={() => {
@@ -832,12 +962,12 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Sticky Navigation Bar */}
+      {/* Mobile Floating Liquid Glass Bottom Dock */}
       <nav
         aria-label="Мобильная навигация"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-2.5 inset-x-3 z-40 pb-[env(safe-area-inset-bottom)] pointer-events-none"
       >
-        <div className="grid grid-cols-5 h-14">
+        <div className="glass-dock pointer-events-auto rounded-[26px] grid grid-cols-5 p-1 h-14 max-w-md mx-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -846,13 +976,13 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium rounded-[20px] transition-all ${
                   active
-                    ? 'text-slate-900 dark:text-slate-100'
-                    : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    ? 'glass-segment-active text-accent font-semibold'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className="w-[18px] h-[18px]" />
                 <span className="truncate max-w-full px-1">{item.label}</span>
               </button>
             );

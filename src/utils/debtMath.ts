@@ -484,11 +484,11 @@ export function buildReminderMessage(
   const parts: string[] = [];
   if (owedToMe.length > 0) {
     const list = owedToMe.map((b) => formatMoney(b.absAmount, b.currency)).join(', ');
-    parts.push(`Напоминаю про долг: ${list}`);
+    parts.push(`По нашим записям долг составляет ${list}`);
   }
   if (iOwe.length > 0) {
     const list = iOwe.map((b) => formatMoney(b.absAmount, b.currency)).join(', ');
-    parts.push(`С моей стороны я должен: ${list}`);
+    parts.push(`С моей стороны я должен ${list}`);
   }
 
   const nextSchedule = pendingSchedules
@@ -499,7 +499,11 @@ export function buildReminderMessage(
     ? ` Плановый срок возврата — ${nextSchedule.dueDate}.`
     : '';
 
-  return `Привет, ${firstName}! ${parts.join('. ')}.${scheduleLine} Буду рад(а) закрыть при возможности.`;
+  if (owedToMe.length > 0) {
+    return `Привет, ${firstName}! ${parts.join('. ')}.${scheduleLine} Я не тороплю, а просто напоминаю и жду, когда ты вернёшь.`;
+  }
+
+  return `Привет, ${firstName}! ${parts.join('. ')}.${scheduleLine} Напиши, пожалуйста, когда будет удобно закрыть.`;
 }
 
 export function generateSafeId(prefix: string): string {

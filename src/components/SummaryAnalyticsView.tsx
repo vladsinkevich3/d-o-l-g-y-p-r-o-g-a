@@ -158,10 +158,10 @@ export function SummaryAnalyticsView({
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
             Итоги за период и статистика
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
             Кто сколько взял и отдал за выбранный период, графики по категориям и людям
           </p>
         </div>
@@ -169,7 +169,7 @@ export function SummaryAnalyticsView({
         <button
           type="button"
           onClick={handleExport}
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 self-start sm:self-auto whitespace-nowrap"
+          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-5 py-2 text-sm font-medium glass-accent-btn rounded-full self-start sm:self-auto whitespace-nowrap"
         >
           <Download className="w-4 h-4" />
           <span>Экспорт в Excel (.xlsx)</span>
@@ -177,8 +177,8 @@ export function SummaryAnalyticsView({
       </div>
 
       {/* Period & Currency Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg self-start">
+      <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-1 p-1 glass-track rounded-2xl sm:rounded-full self-start">
           {(
             [
               { id: '7d', label: '7 дней' },
@@ -193,10 +193,10 @@ export function SummaryAnalyticsView({
               key={p.id}
               type="button"
               onClick={() => handlePresetChange(p.id)}
-              className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
                 preset === p.id
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'glass-segment-active text-slate-900 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {p.label}
@@ -213,7 +213,7 @@ export function SummaryAnalyticsView({
               setPreset('custom');
               setStartDate(e.target.value);
             }}
-            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
           />
           <span className="text-xs text-slate-400">—</span>
           <input
@@ -224,13 +224,13 @@ export function SummaryAnalyticsView({
               setPreset('custom');
               setEndDate(e.target.value);
             }}
-            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
           />
           <select
             aria-label="Валюта отчёта"
             value={currencyFilter}
             onChange={(e) => setCurrencyFilter(e.target.value as CurrencyCode | 'ALL')}
-            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
           >
             <option value="ALL">Все валюты</option>
             {CURRENCIES.map((c) => (
@@ -243,9 +243,9 @@ export function SummaryAnalyticsView({
       </div>
 
       {/* Period Summary List (Mobile Cards) + Table (Desktop) */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+      <section className="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-900/[0.06] dark:border-white/[0.08] flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
             Итоги расчётов · {periodLabel}
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -260,7 +260,7 @@ export function SummaryAnalyticsView({
         ) : (
           <>
             {/* Mobile Cards */}
-            <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+            <div className="md:hidden glass-divider">
               {periodRows.map((row) => {
                 const personSummary = summaryMap.get(row.person.id);
                 const durationLabel =
@@ -272,7 +272,7 @@ export function SummaryAnalyticsView({
                   <div key={`${row.person.id}_${row.currency}`} className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        <div className="text-sm font-semibold text-slate-900 dark:text-white">
                           {row.person.name}
                         </div>
                         {durationLabel && (
@@ -300,19 +300,19 @@ export function SummaryAnalyticsView({
 
                     <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
                       <div>
-                        <div className="text-slate-400 dark:text-slate-500">Взял</div>
-                        <div className="font-mono-num font-medium text-slate-900 dark:text-slate-100 mt-0.5">
+                        <div className="text-slate-500 dark:text-slate-400">Взял</div>
+                        <div className="font-mono-num font-medium text-slate-900 dark:text-white mt-0.5">
                           {formatMoney(row.takenByPerson, row.currency)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-slate-400 dark:text-slate-500">Отдал</div>
+                        <div className="text-slate-500 dark:text-slate-400">Отдал</div>
                         <div className="font-mono-num font-medium text-emerald-700 dark:text-emerald-400 mt-0.5">
                           {formatMoney(row.returnedByPerson, row.currency)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-slate-400 dark:text-slate-500">За период</div>
+                        <div className="text-slate-500 dark:text-slate-400">За период</div>
                         <div className="font-mono-num font-medium text-slate-700 dark:text-slate-300 mt-0.5">
                           {row.periodNet > 0
                             ? `+${formatMoney(row.periodNet, row.currency)}`
@@ -331,7 +331,7 @@ export function SummaryAnalyticsView({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <tr className="border-b border-slate-900/[0.06] dark:border-white/[0.08] text-xs font-medium text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4">Человек</th>
                     <th className="py-3 px-4">Время долга</th>
                     <th className="py-3 px-4">Валюта</th>
@@ -341,15 +341,15 @@ export function SummaryAnalyticsView({
                     <th className="py-3 px-4 text-right">Текущий общий баланс</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                <tbody className="glass-divider text-sm">
                   {periodRows.map((row) => {
                     const personSummary = summaryMap.get(row.person.id);
                     return (
                       <tr
                         key={`${row.person.id}_${row.currency}`}
-                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                        className="glass-row-hover transition-colors"
                       >
-                        <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                        <td className="py-3 px-4 font-medium text-slate-900 dark:text-white whitespace-nowrap">
                           {row.person.name}
                         </td>
                         <td className="py-3 px-4 font-mono-num text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
@@ -360,7 +360,7 @@ export function SummaryAnalyticsView({
                         <td className="py-3 px-4 font-mono-num text-xs text-slate-500 dark:text-slate-400">
                           {row.currency}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono-num text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono-num text-slate-900 dark:text-white whitespace-nowrap">
                           {formatMoney(row.takenByPerson, row.currency)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono-num text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
@@ -400,9 +400,9 @@ export function SummaryAnalyticsView({
 
       {/* Charts 2-column grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
+        <section className="glass-panel rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col">
           <div className="mb-5">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               Статистика по категориям
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -412,9 +412,9 @@ export function SummaryAnalyticsView({
           <CategoryDonutChart items={categoryStats} baseCurrency={activeChartCurrency} />
         </section>
 
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
+        <section className="glass-panel rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col">
           <div className="mb-5">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               Статистика по людям
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

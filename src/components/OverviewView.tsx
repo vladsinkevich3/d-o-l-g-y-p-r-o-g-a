@@ -94,10 +94,10 @@ export function OverviewView({
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* 4-column KPI strip */}
+      {/* 4-column Liquid Glass KPI strip */}
       <section aria-label="Сводка баланса" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5">
+          <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
             Мне должны
           </div>
           <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-semibold font-mono-num text-emerald-700 dark:text-emerald-400">
@@ -112,8 +112,8 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5">
+          <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
             Я должен
           </div>
           <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-semibold font-mono-num text-amber-700 dark:text-amber-400">
@@ -126,11 +126,11 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5">
+          <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
             Чистое сальдо
           </div>
-          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-semibold font-mono-num text-slate-900 dark:text-slate-100">
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-semibold font-mono-num text-slate-900 dark:text-white">
             {totals.netBalanceInBase >= 0 ? '+' : '−'}
             {formatMoney(Math.abs(totals.netBalanceInBase), baseCurrency)}
           </div>
@@ -139,11 +139,11 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5">
+          <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
             По графику возвратов
           </div>
-          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-semibold font-mono-num text-slate-900 dark:text-slate-100">
+          <div className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-semibold font-mono-num text-slate-900 dark:text-white">
             {pendingSchedules.length}
           </div>
           <div className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
@@ -155,21 +155,21 @@ export function OverviewView({
       </section>
 
       {/* People Balances Section */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <section className="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-900/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                 Баланс по людям
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Баланс, длительность долга и напоминания в Telegram
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                Баланс, длительность долга и мягкие напоминания в Telegram
               </p>
             </div>
             <button
               type="button"
               onClick={() => onOpenNewTx({ bulk: true })}
-              className="lg:hidden min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-lg shrink-0 whitespace-nowrap"
+              className="lg:hidden min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-control text-slate-900 dark:text-white rounded-full shrink-0 whitespace-nowrap"
             >
               <Users className="w-3.5 h-3.5" />
               <span>Массово</span>
@@ -177,7 +177,7 @@ export function OverviewView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+            <div className="flex items-center gap-1 p-1 glass-track rounded-full">
               {(
                 [
                   { id: 'all', label: 'Все' },
@@ -189,10 +189,10 @@ export function OverviewView({
                   key={tab.id}
                   type="button"
                   onClick={() => setBalanceFilter(tab.id)}
-                  className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
                     balanceFilter === tab.id
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'glass-segment-active text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -200,14 +200,14 @@ export function OverviewView({
               ))}
             </div>
 
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+            <div className="flex items-center gap-1 p-1 glass-track rounded-full">
               <button
                 type="button"
                 onClick={() => setSortBy('amount')}
-                className={`min-h-[36px] sm:min-h-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
                   sortBy === 'amount'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'glass-segment-active text-slate-900 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 По сумме
@@ -215,10 +215,10 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => setSortBy('duration')}
-                className={`min-h-[36px] sm:min-h-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
                   sortBy === 'duration'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'glass-segment-active text-slate-900 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 По сроку
@@ -229,7 +229,7 @@ export function OverviewView({
 
         {filteredSummaries.length === 0 ? (
           <div className="p-10 text-center space-y-3">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               {summaries.length === 0
                 ? 'Список людей пока пуст. Добавьте первого человека, чтобы вести учёт долгов.'
                 : 'Нет контактов в выбранной категории баланса.'}
@@ -238,14 +238,14 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={onOpenPeopleTab}
-                className="min-h-[44px] px-4 py-2 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg"
+                className="min-h-[44px] px-5 py-2 text-xs font-medium glass-accent-btn rounded-full"
               >
                 Добавить человека
               </button>
             )}
           </div>
         ) : (
-          <div className="divide-y divide-slate-200 dark:divide-slate-800">
+          <div className="glass-divider">
             {filteredSummaries.map((s) => {
               const firstOwed = s.byCurrency.find((b) => b.net > 0);
               const firstIOwe = s.byCurrency.find((b) => b.net < 0);
@@ -259,20 +259,20 @@ export function OverviewView({
               return (
                 <div
                   key={s.person.id}
-                  className="px-4 sm:px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                  className="px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 glass-row-hover transition-colors"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-2 text-sm">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        <span className="font-semibold text-slate-900 dark:text-white truncate">
                           {s.person.name}
                         </span>
                         {s.person.telegram && (
                           <>
-                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+                            <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">
                               ·
                             </span>
-                            <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400 truncate">
+                            <span className="text-xs font-mono-num text-slate-600 dark:text-slate-400 truncate">
                               {s.person.telegram}
                             </span>
                           </>
@@ -347,7 +347,7 @@ export function OverviewView({
                         type="button"
                         onClick={() => onOpenRemind(s)}
                         aria-label={`Напомнить ${s.person.name}`}
-                        className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                        className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
                       >
                         <Bell className="w-3.5 h-3.5" />
                         <span>Напомнить</span>
@@ -365,7 +365,7 @@ export function OverviewView({
                             })
                           }
                           aria-label={`Записать возврат от ${s.person.name}`}
-                          className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap"
+                          className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1 px-3.5 py-2 sm:py-1.5 text-xs font-medium glass-accent-btn rounded-full whitespace-nowrap"
                         >
                           <ArrowDownLeft className="w-3.5 h-3.5" />
                           <span>Возврат</span>
@@ -382,7 +382,7 @@ export function OverviewView({
                             })
                           }
                           aria-label={`Вернуть долг ${s.person.name}`}
-                          className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 text-xs font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors whitespace-nowrap"
+                          className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1 px-3.5 py-2 sm:py-1.5 text-xs font-medium bg-amber-600 text-white rounded-full hover:bg-amber-700 transition-colors whitespace-nowrap"
                         >
                           <ArrowUpRight className="w-3.5 h-3.5" />
                           <span>Отдать</span>
@@ -397,7 +397,7 @@ export function OverviewView({
                             })
                           }
                           aria-label={`Дать в долг ${s.person.name}`}
-                          className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                          className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1 px-3.5 py-2 sm:py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Дать в долг</span>
@@ -414,29 +414,29 @@ export function OverviewView({
 
       {/* Bottom 2-column split: Recent transactions & Upcoming repayment schedule */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col">
-          <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+        <section className="glass-panel rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden">
+          <div className="px-4 sm:px-6 py-4 border-b border-slate-900/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               Последние операции
             </h2>
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => onOpenNewTx({ bulk: true })}
-                className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                className="text-xs font-medium text-accent hover:opacity-80"
               >
                 + Массово
               </button>
               <button
                 type="button"
                 onClick={() => onOpenNewTx()}
-                className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                className="text-xs font-medium text-accent hover:opacity-80"
               >
                 + Добавить
               </button>
             </div>
           </div>
-          <div className="divide-y divide-slate-200 dark:divide-slate-800 flex-1">
+          <div className="glass-divider flex-1">
             {recentTxs.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 Операций пока нет.
@@ -446,9 +446,9 @@ export function OverviewView({
                 const person = personMap.get(tx.personId);
                 const cat = categoryMap.get(tx.categoryId);
                 return (
-                  <div key={tx.id} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
+                  <div key={tx.id} className="px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                      <div className="text-sm font-medium text-slate-900 dark:text-white truncate">
                         {person?.name ?? '—'}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -458,7 +458,7 @@ export function OverviewView({
                     <div
                       className={`text-sm font-semibold font-mono-num shrink-0 ${
                         tx.type === 'lent' || tx.type === 'i_returned'
-                          ? 'text-slate-900 dark:text-slate-100'
+                          ? 'text-slate-900 dark:text-white'
                           : 'text-emerald-700 dark:text-emerald-400'
                       }`}
                     >
@@ -472,20 +472,20 @@ export function OverviewView({
           </div>
         </section>
 
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col">
-          <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+        <section className="glass-panel rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden">
+          <div className="px-4 sm:px-6 py-4 border-b border-slate-900/[0.06] dark:border-white/[0.08] flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               Ближайшие возвраты по графику
             </h2>
             <button
               type="button"
               onClick={onOpenScheduleTab}
-              className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+              className="text-xs font-medium text-accent hover:opacity-80"
             >
               Весь график
             </button>
           </div>
-          <div className="divide-y divide-slate-200 dark:divide-slate-800 flex-1">
+          <div className="glass-divider flex-1">
             {pendingSchedules.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 Нет запланированных возвратов.
@@ -495,9 +495,9 @@ export function OverviewView({
                 const person = personMap.get(sc.personId);
                 const overdue = sc.dueDate < today;
                 return (
-                  <div key={sc.id} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
+                  <div key={sc.id} className="px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                      <div className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-white truncate">
                         <CalendarClock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span className="truncate">{person?.name ?? '—'}</span>
                       </div>
@@ -512,7 +512,7 @@ export function OverviewView({
                         {sc.note ? ` · ${sc.note}` : ''}
                       </div>
                     </div>
-                    <div className="text-sm font-semibold font-mono-num text-slate-900 dark:text-slate-100 shrink-0">
+                    <div className="text-sm font-semibold font-mono-num text-slate-900 dark:text-white shrink-0">
                       {formatMoney(sc.amount, sc.currency)}
                     </div>
                   </div>

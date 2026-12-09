@@ -317,35 +317,36 @@ export function TransactionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tx-modal-title"
     >
-      <div className="w-full sm:max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+      <div className="w-full sm:max-w-lg glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto mb-3 sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between mb-4">
-          <h2 id="tx-modal-title" className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h2 id="tx-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
             {initialTx ? 'Редактировать запись' : bulkMode ? 'Массовый долг' : 'Новая операция'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно операции"
-            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg transition-colors"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full transition-colors"
           >
             <X className="w-5 h-5 sm:w-4 sm:h-4" />
           </button>
         </div>
 
         {!initialTx && (
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg mb-4">
+          <div className="grid grid-cols-2 gap-1 p-1 glass-track rounded-full mb-4">
             <button
               type="button"
               onClick={() => toggleBulkMode(false)}
-              className={`min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
                 !bulkMode
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'glass-segment-active text-slate-900 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Одна запись
@@ -353,10 +354,10 @@ export function TransactionModal({
             <button
               type="button"
               onClick={() => toggleBulkMode(true)}
-              className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
                 bulkMode
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'glass-segment-active text-slate-900 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -366,17 +367,17 @@ export function TransactionModal({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 glass-track rounded-2xl sm:rounded-full">
             {(['lent', 'returned_to_me', 'i_borrowed', 'i_returned'] as TransactionType[]).map(
               (t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setType(t)}
-                  className={`min-h-[40px] sm:min-h-0 px-2.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`min-h-[40px] sm:min-h-0 px-2.5 py-2 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
                     type === t
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'glass-segment-active text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {TRANSACTION_TYPE_LABELS[t]}
@@ -402,7 +403,7 @@ export function TransactionModal({
                         selectedPersonIds.length === people.length ? [] : people.map((p) => p.id)
                       )
                     }
-                    className="text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
+                    className="text-xs text-accent hover:opacity-80 underline underline-offset-2"
                   >
                     {selectedPersonIds.length === people.length ? 'Снять всех' : 'Выбрать всех'}
                   </button>
@@ -410,7 +411,7 @@ export function TransactionModal({
                 <button
                   type="button"
                   onClick={() => setShowNewPerson(!showNewPerson)}
-                  className="text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
+                  className="text-xs text-accent hover:opacity-80 underline underline-offset-2"
                 >
                   {showNewPerson ? 'Отмена' : '+ Новый контакт'}
                 </button>
@@ -424,19 +425,19 @@ export function TransactionModal({
                   value={newPersonName}
                   onChange={(e) => setNewPersonName(e.target.value)}
                   placeholder="Имя (например, Иван)"
-                  className="flex-1 min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  className="flex-1 min-h-[44px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
                 />
                 <input
                   type="text"
                   value={newPersonTg}
                   onChange={(e) => setNewPersonTg(e.target.value)}
                   placeholder="@telegram"
-                  className="sm:w-36 min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  className="sm:w-36 min-h-[44px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
                 />
                 <button
                   type="button"
                   onClick={handleQuickPerson}
-                  className="min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg whitespace-nowrap"
+                  className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-medium glass-accent-btn rounded-full whitespace-nowrap"
                 >
                   Добавить
                 </button>
@@ -444,7 +445,7 @@ export function TransactionModal({
             )}
 
             {bulkMode ? (
-              <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-1.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/70 dark:bg-slate-950/60">
+              <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-2 glass-track rounded-2xl">
                 {people.length === 0 ? (
                   <p className="col-span-2 text-xs text-slate-500 p-2">Сначала добавьте людей.</p>
                 ) : (
@@ -453,17 +454,18 @@ export function TransactionModal({
                     return (
                       <label
                         key={p.id}
-                        className={`flex items-center gap-2.5 min-h-[44px] px-2.5 py-2 rounded-lg border cursor-pointer transition-colors select-none ${
+                        className={`flex items-center gap-2.5 min-h-[44px] px-2.5 py-2 rounded-xl cursor-pointer transition-all select-none ${
                           checked
-                            ? 'bg-white dark:bg-slate-900 border-slate-900 dark:border-slate-200 text-slate-900 dark:text-slate-100'
-                            : 'bg-white/60 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                            ? 'glass-segment-active border border-accent text-slate-900 dark:text-white'
+                            : 'glass-control text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => togglePersonCheck(p.id)}
-                          className="w-4 h-4 accent-slate-900 dark:accent-slate-100 shrink-0"
+                          className="w-4 h-4 shrink-0"
+                          style={{ accentColor: 'var(--app-accent)' }}
                         />
                         <span className="text-sm font-medium truncate">{p.name}</span>
                       </label>
@@ -477,7 +479,7 @@ export function TransactionModal({
                   id="tx-person"
                   value={personId}
                   onChange={(e) => setPersonId(e.target.value)}
-                  className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
                 >
                   {people.length === 0 && <option value="">Сначала добавьте человека</option>}
                   {people.map((p) => (
@@ -491,18 +493,18 @@ export function TransactionModal({
           </div>
 
           {bulkMode && (
-            <div className="space-y-2.5 p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div className="space-y-2.5 p-3.5 rounded-2xl glass-track">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
                   Расчёт суммы:
                 </span>
-                <div className="flex items-center gap-1 p-0.5 bg-slate-200/70 dark:bg-slate-800 rounded-md">
+                <div className="flex items-center gap-1 p-0.5 glass-track rounded-full">
                   <button
                     type="button"
                     onClick={() => setSplitMode('each')}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors ${
+                    className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
                       splitMode === 'each'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                        ? 'glass-segment-active text-slate-900 dark:text-white'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -511,9 +513,9 @@ export function TransactionModal({
                   <button
                     type="button"
                     onClick={() => setSplitMode('divide')}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors ${
+                    className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
                       splitMode === 'divide'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                        ? 'glass-segment-active text-slate-900 dark:text-white'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -522,9 +524,9 @@ export function TransactionModal({
                 </div>
               </div>
 
-              <label className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 cursor-pointer select-none min-h-[40px]">
+              <label className="flex items-center justify-between gap-3 pt-2 border-t border-slate-900/[0.06] dark:border-white/[0.08] cursor-pointer select-none min-h-[40px]">
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-slate-800 dark:text-slate-200">
+                  <div className="text-xs font-medium text-slate-800 dark:text-slate-100">
                     Учитывать меня
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -543,12 +545,13 @@ export function TransactionModal({
                       setSplitMode('divide');
                     }
                   }}
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                    includeMe ? 'bg-slate-900 dark:bg-slate-100' : 'bg-slate-300 dark:bg-slate-700'
-                  }`}
+                  className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
+                  style={{
+                    backgroundColor: includeMe ? 'var(--app-accent)' : 'rgba(148, 163, 184, 0.45)',
+                  }}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white dark:bg-slate-900 transition-transform ${
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
                       includeMe ? 'translate-x-6' : 'translate-x-1'
                     }`}
                   />
@@ -576,7 +579,7 @@ export function TransactionModal({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder={splitMode === 'divide' ? '12.00' : '2.50'}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
               />
             </div>
             <div>
@@ -587,7 +590,7 @@ export function TransactionModal({
                 id="tx-currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -599,7 +602,7 @@ export function TransactionModal({
           </div>
 
           {bulkMode && selectedPersonIds.length > 0 && bulkPerPersonPreview.perPerson > 0 && (
-            <div className="text-xs font-mono-num text-emerald-700 dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60 rounded-lg px-3 py-2">
+            <div className="text-xs font-mono-num text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-2xl px-3.5 py-2.5">
               {splitMode === 'each'
                 ? `${selectedPersonIds.length} чел. × ${formatMoney(bulkPerPersonPreview.perPerson, currency)} = ${formatMoney(bulkPerPersonPreview.totalForOthers, currency)}`
                 : includeMe
@@ -619,7 +622,7 @@ export function TransactionModal({
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
               />
             </div>
             <div>
@@ -631,7 +634,7 @@ export function TransactionModal({
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
               />
             </div>
           </div>
@@ -644,7 +647,7 @@ export function TransactionModal({
               <button
                 type="button"
                 onClick={() => setShowNewCat(!showNewCat)}
-                className="text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
+                className="text-xs text-accent hover:opacity-80 underline underline-offset-2"
               >
                 {showNewCat ? 'Отмена' : '+ Новая категория'}
               </button>
@@ -656,12 +659,12 @@ export function TransactionModal({
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   placeholder="Например, Кофе"
-                  className="flex-1 min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  className="flex-1 min-h-[44px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
                 />
                 <button
                   type="button"
                   onClick={handleQuickCat}
-                  className="min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg whitespace-nowrap"
+                  className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-medium glass-accent-btn rounded-full whitespace-nowrap"
                 >
                   Создать
                 </button>
@@ -671,7 +674,7 @@ export function TransactionModal({
                 id="tx-category"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -693,7 +696,7 @@ export function TransactionModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={bulkMode ? 'Например, поездка до общаги' : 'За что долг или детали перевода'}
-              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
             />
           </div>
 
@@ -702,12 +705,12 @@ export function TransactionModal({
               Фото чека (необязательно)
             </span>
             {receiptDataUrl ? (
-              <div className="flex items-center justify-between gap-3 p-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-950">
+              <div className="flex items-center justify-between gap-3 p-2.5 glass-control rounded-2xl">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={receiptDataUrl}
                     alt="Чек"
-                    className="w-10 h-10 object-cover rounded-md border border-slate-200 dark:border-slate-700 shrink-0"
+                    className="w-10 h-10 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shrink-0"
                   />
                   <span className="text-xs text-slate-700 dark:text-slate-300 truncate">
                     {receiptFileName || 'Чек прикреплён'}
@@ -727,7 +730,7 @@ export function TransactionModal({
                 </button>
               </div>
             ) : (
-              <label className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500 cursor-pointer transition-colors">
+              <label className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-400 cursor-pointer transition-colors">
                 <ImageIcon className="w-4 h-4" />
                 <span>Загрузить фото чека</span>
                 <input
@@ -750,14 +753,14 @@ export function TransactionModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg transition-colors"
+              className="min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium glass-control text-slate-700 dark:text-slate-200 rounded-full"
             >
               Отмена
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] sm:min-h-0 px-5 py-2 text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="min-h-[44px] sm:min-h-0 px-5 py-2 text-sm font-medium glass-accent-btn rounded-full disabled:opacity-50"
             >
               {saving
                 ? 'Сохранение...'
@@ -809,21 +812,22 @@ export function ReminderModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="reminder-modal-title"
     >
-      <div className="w-full sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+      <div className="w-full sm:max-w-md glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between">
-          <h2 id="reminder-modal-title" className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h2 id="reminder-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
             Напоминание · {summary.person.name}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно напоминания"
-            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full"
           >
             <X className="w-5 h-5 sm:w-4 sm:h-4" />
           </button>
@@ -849,7 +853,7 @@ export function ReminderModal({
             rows={4}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="w-full px-3 py-2 text-sm glass-input rounded-2xl text-slate-900 dark:text-white"
           />
         </div>
 
@@ -859,7 +863,7 @@ export function ReminderModal({
               href={tgUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-sky-600 text-white rounded-full hover:bg-sky-700 transition-colors whitespace-nowrap"
             >
               <span>Отправить в Telegram</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -870,7 +874,7 @@ export function ReminderModal({
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-emerald-600 text-white rounded-full hover:bg-emerald-700 transition-colors whitespace-nowrap"
             >
               <span>WhatsApp</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -879,7 +883,7 @@ export function ReminderModal({
           <button
             type="button"
             onClick={handleCopy}
-            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
           >
             {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? 'Скопировано' : 'Копировать'}</span>
@@ -900,30 +904,31 @@ export function ReceiptPreviewModal({
   if (!receipt) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-md p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-preview-title"
     >
-      <div className="sm:max-w-xl w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-xl p-5 space-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5">
+      <div className="sm:max-w-xl w-full glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 space-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5">
+        <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between">
-          <h2 id="receipt-preview-title" className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+          <h2 id="receipt-preview-title" className="text-sm font-semibold text-slate-900 dark:text-white truncate">
             Чек · {receipt.fileName}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть просмотр чека"
-            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full"
           >
             <X className="w-5 h-5 sm:w-4 sm:h-4" />
           </button>
         </div>
-        <div className="max-h-[70vh] overflow-auto flex justify-center bg-slate-100 dark:bg-slate-950 rounded-lg p-2">
+        <div className="max-h-[70vh] overflow-auto flex justify-center glass-track rounded-2xl p-2">
           <img
             src={receipt.dataUrl}
             alt={`Фото чека ${receipt.fileName}`}
-            className="max-w-full max-h-[65vh] object-contain rounded-sm"
+            className="max-w-full max-h-[65vh] object-contain rounded-xl"
           />
         </div>
       </div>
@@ -993,21 +998,22 @@ export function QuickPersonModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="person-modal-title"
     >
-      <div className="w-full sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+      <div className="w-full sm:max-w-md glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between">
-          <h2 id="person-modal-title" className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h2 id="person-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
             {initialPerson ? 'Редактировать контакт' : 'Новый человек'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно контакта"
-            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full"
           >
             <X className="w-5 h-5 sm:w-4 sm:h-4" />
           </button>
@@ -1025,7 +1031,7 @@ export function QuickPersonModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Например, Коля"
-              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
             />
           </div>
           <div>
@@ -1038,7 +1044,7 @@ export function QuickPersonModal({
               value={telegram}
               onChange={(e) => setTelegram(e.target.value)}
               placeholder="@username"
-              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
             />
           </div>
           <div>
@@ -1051,7 +1057,7 @@ export function QuickPersonModal({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+375291234567"
-              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
             />
           </div>
           <div>
@@ -1064,7 +1070,7 @@ export function QuickPersonModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Группа, сосед, поездки"
-              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
             />
           </div>
           {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
@@ -1072,14 +1078,14 @@ export function QuickPersonModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 rounded-lg"
+              className="min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium glass-control text-slate-700 dark:text-slate-200 rounded-full"
             >
               Отмена
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-5 py-2 text-sm font-medium glass-accent-btn rounded-full"
             >
               <Plus className="w-4 h-4" />
               <span>{initialPerson ? 'Сохранить' : 'Добавить'}</span>

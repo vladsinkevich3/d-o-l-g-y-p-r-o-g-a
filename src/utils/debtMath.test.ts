@@ -13,6 +13,7 @@ import {
   roundCents,
 } from './debtMath';
 import { parseUsdRatesToBaseUsd } from './exchangeRates';
+import { getThemeCssVars, getThemePalette, isValidPaletteId, THEME_PALETTES } from './themePalettes';
 import { getSeedPeople, getSeedTransactions } from './seedData';
 import { Category, DebtTransaction, Person } from '../types/debt';
 
@@ -190,6 +191,9 @@ test('Telegram deep link strips @ and URL-encodes reminder message', () => {
   const balances = computePersonBalances(samplePeople, txs, 'BYN');
   const msg = buildReminderMessage(balances[0]);
   assert.ok(msg.includes('50'));
+  assert.ok(msg.includes('не тороплю'));
+  assert.ok(msg.includes('напоминаю'));
+  assert.ok(msg.includes('вернёшь'));
   const url = buildTelegramReminderUrl('@alex_gromov', msg)!;
   assert.ok(url.startsWith('https://t.me/alex_gromov?text='));
   assert.equal(roundCents(0.1 + 0.2), 0.3);
@@ -313,4 +317,19 @@ test('parseUsdRatesToBaseUsd inverts USD-quoted rates to 1-unit-in-USD accuratel
   assert.ok(Math.abs(parsed.BYN - 1 / 3.25) < 0.0001);
 });
 
+test('THEME_PALETTES provides valid light and dark Liquid Glass CSS variables with safe fallback', () => {
+  assert.ok(THEME_PALETTES.length >= 6);
+  assert.equal(isValidPaletteId('violet'), true);
+  assert.equal(isValidPaletteId('unknown'), false);
+  assert.equal(getThemePalette('unknown').id, 'ocean');
+
+  for (const p of THEME_PALETTES) {
+    const lightVars = getThemeCssVars(p.id, false);
+    const darkVars = getThemeCssVars(p.id, true);
+    assert.ok(lightVars['--app-accent'].startsWith('#'));
+    assert.ok(darkVars['--app-accent'].startsWith('#'));
+    assert.ok(lightVars['--app-ambient-1'].includes('rgba'));
+    assert.ok(darkVars['--app-ambient-1'].includes('rgba'));
+  }
+});
 

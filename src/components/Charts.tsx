@@ -115,7 +115,11 @@ export function PeopleBarChart({
     <div className="space-y-4">
       <div className="flex items-center gap-5 text-xs text-slate-500 dark:text-slate-400">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-sm bg-slate-800 dark:bg-slate-200" aria-hidden="true" />
+          <span
+            className="w-2.5 h-2.5 rounded-sm"
+            style={{ backgroundColor: 'var(--app-chart-primary)' }}
+            aria-hidden="true"
+          />
           <span>Взял в долг</span>
         </div>
         <div className="flex items-center gap-2">
@@ -133,7 +137,7 @@ export function PeopleBarChart({
           return (
             <div key={item.person.id} className="space-y-1.5">
               <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                <span className="font-medium text-slate-900 dark:text-white truncate">
                   {item.person.name}
                 </span>
                 <span
@@ -154,10 +158,10 @@ export function PeopleBarChart({
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-sm overflow-hidden">
+                  <div className="flex-1 h-2 glass-track rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-slate-800 dark:bg-slate-200 rounded-sm transition-all duration-300"
-                      style={{ width: `${lentPct}%` }}
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{ width: `${lentPct}%`, backgroundColor: 'var(--app-chart-primary)' }}
                     />
                   </div>
                   <span className="w-24 text-right text-xs font-mono-num text-slate-600 dark:text-slate-300">
@@ -165,9 +169,9 @@ export function PeopleBarChart({
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-sm overflow-hidden">
+                  <div className="flex-1 h-2 glass-track rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-emerald-600 dark:bg-emerald-400 rounded-sm transition-all duration-300"
+                      className="h-full bg-emerald-600 dark:bg-emerald-400 rounded-full transition-all duration-300"
                       style={{ width: `${retPct}%` }}
                     />
                   </div>

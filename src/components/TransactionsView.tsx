@@ -96,10 +96,10 @@ export function TransactionsView({
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
             История транзакций
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
             Все выдачи и возвраты с фильтрацией по категориям, людям и датам
           </p>
         </div>
@@ -107,7 +107,7 @@ export function TransactionsView({
           <button
             type="button"
             onClick={onAddBulk}
-            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium glass-control text-slate-900 dark:text-white rounded-full whitespace-nowrap"
           >
             <Users className="w-4 h-4" />
             <span>Массово</span>
@@ -115,7 +115,7 @@ export function TransactionsView({
           <button
             type="button"
             onClick={onAddNew}
-            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium glass-accent-btn rounded-full whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Новая операция</span>
@@ -128,10 +128,10 @@ export function TransactionsView({
         <button
           type="button"
           onClick={() => setCategoryFilter('ALL')}
-          className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+          className={`min-h-[38px] sm:min-h-0 px-3.5 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
             categoryFilter === 'ALL'
-              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+              ? 'glass-accent-btn'
+              : 'glass-control text-slate-700 dark:text-slate-200'
           }`}
         >
           Все категории
@@ -141,15 +141,15 @@ export function TransactionsView({
             key={cat.id}
             type="button"
             onClick={() => setCategoryFilter(cat.id)}
-            className={`min-h-[38px] sm:min-h-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+            className={`min-h-[38px] sm:min-h-0 inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
               categoryFilter === cat.id
-                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                ? 'glass-accent-btn'
+                : 'glass-control text-slate-700 dark:text-slate-200'
             }`}
           >
             <span
-              className="w-2 h-2 rounded-xs shrink-0"
-              style={{ backgroundColor: cat.color }}
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: categoryFilter === cat.id ? 'currentColor' : cat.color }}
               aria-hidden="true"
             />
             <span>{cat.name}</span>
@@ -158,16 +158,16 @@ export function TransactionsView({
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+      <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <div className="lg:col-span-2 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             aria-label="Поиск по операциям"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Поиск по имени или комментарию..."
-            className="w-full min-h-[42px] sm:min-h-0 pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[42px] sm:min-h-0 pl-9 pr-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
           />
         </div>
 
@@ -175,7 +175,7 @@ export function TransactionsView({
           aria-label="Фильтр по человеку"
           value={personFilter}
           onChange={(e) => setPersonFilter(e.target.value)}
-          className="min-h-[42px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+          className="min-h-[42px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
         >
           <option value="ALL">Все люди</option>
           {people.map((p) => (
@@ -189,7 +189,7 @@ export function TransactionsView({
           aria-label="Фильтр по типу"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as TransactionType | 'ALL')}
-          className="min-h-[42px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+          className="min-h-[42px] sm:min-h-0 px-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
         >
           <option value="ALL">Все типы</option>
           {(Object.keys(TRANSACTION_TYPE_LABELS) as TransactionType[]).map((t) => (
@@ -203,7 +203,7 @@ export function TransactionsView({
           aria-label="Фильтр по валюте"
           value={currencyFilter}
           onChange={(e) => setCurrencyFilter(e.target.value as CurrencyCode | 'ALL')}
-          className="min-h-[42px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+          className="min-h-[42px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
         >
           <option value="ALL">Все валюты</option>
           {CURRENCIES.map((c) => (
@@ -219,25 +219,25 @@ export function TransactionsView({
             aria-label="Дата с"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="w-full min-h-[42px] sm:min-h-0 px-2.5 py-2 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[42px] sm:min-h-0 px-2.5 py-2 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
           />
           <input
             type="date"
             aria-label="Дата по"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="w-full min-h-[42px] sm:min-h-0 px-2.5 py-2 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[42px] sm:min-h-0 px-2.5 py-2 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
           />
         </div>
       </div>
 
       {hasActiveFilters && (
-        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 px-1">
           <span>Найдено операций: {filtered.length}</span>
           <button
             type="button"
             onClick={resetFilters}
-            className="underline hover:text-slate-900 dark:hover:text-slate-100"
+            className="underline text-accent hover:opacity-80"
           >
             Сбросить фильтры
           </button>
@@ -245,7 +245,7 @@ export function TransactionsView({
       )}
 
       {/* List: mobile cards (< md) + desktop table (>= md) */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div className="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden">
         {filtered.length === 0 ? (
           <div className="p-10 text-center space-y-2">
             <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -257,7 +257,7 @@ export function TransactionsView({
         ) : (
           <>
             {/* Mobile card list */}
-            <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+            <div className="md:hidden glass-divider">
               {filtered.map((tx) => {
                 const person = personMap.get(tx.personId);
                 const category = catMap.get(tx.categoryId);
@@ -265,7 +265,7 @@ export function TransactionsView({
                   <div key={tx.id} className="p-4 space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                           {person?.name ?? '—'}
                         </div>
                         <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -290,7 +290,7 @@ export function TransactionsView({
                             ? 'text-emerald-700 dark:text-emerald-400'
                             : tx.type === 'i_borrowed'
                               ? 'text-amber-700 dark:text-amber-400'
-                              : 'text-slate-900 dark:text-slate-100'
+                              : 'text-slate-900 dark:text-white'
                         }`}
                       >
                         {tx.type === 'returned_to_me' ? '+' : ''}
@@ -312,7 +312,7 @@ export function TransactionsView({
                           <button
                             type="button"
                             onClick={() => onViewReceipt(tx.receiptId)}
-                            className="min-h-[36px] inline-flex items-center gap-1 text-xs font-medium text-sky-700 dark:text-sky-400"
+                            className="min-h-[36px] inline-flex items-center gap-1 text-xs font-medium text-accent"
                           >
                             <ImageIcon className="w-3.5 h-3.5" />
                             <span>Открыть чек</span>
@@ -324,7 +324,7 @@ export function TransactionsView({
                           type="button"
                           onClick={() => onEdit(tx)}
                           aria-label={`Редактировать операцию ${tx.date} ${person?.name ?? ''}`}
-                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-xl"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -332,7 +332,7 @@ export function TransactionsView({
                           type="button"
                           onClick={() => onDelete(tx)}
                           aria-label={`Удалить операцию ${tx.date} ${person?.name ?? ''}`}
-                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -347,7 +347,7 @@ export function TransactionsView({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <tr className="border-b border-slate-900/[0.06] dark:border-white/[0.08] text-xs font-medium text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4">Дата</th>
                     <th className="py-3 px-4">Человек</th>
                     <th className="py-3 px-4">Операция</th>
@@ -358,14 +358,14 @@ export function TransactionsView({
                     <th className="py-3 px-4 text-right">Действия</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                <tbody className="glass-divider text-sm">
                   {filtered.map((tx) => {
                     const person = personMap.get(tx.personId);
                     const category = catMap.get(tx.categoryId);
                     return (
                       <tr
                         key={tx.id}
-                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                        className="glass-row-hover transition-colors"
                       >
                         <td className="py-3 px-4 font-mono-num text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
                           {formatDateRu(tx.date)}
@@ -375,7 +375,7 @@ export function TransactionsView({
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                        <td className="py-3 px-4 font-medium text-slate-900 dark:text-white whitespace-nowrap">
                           {person?.name ?? '—'}
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -399,7 +399,7 @@ export function TransactionsView({
                             <button
                               type="button"
                               onClick={() => onViewReceipt(tx.receiptId)}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 dark:text-sky-400 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
                             >
                               <ImageIcon className="w-3.5 h-3.5" />
                               <span>Открыть</span>
@@ -414,7 +414,7 @@ export function TransactionsView({
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : tx.type === 'i_borrowed'
                                 ? 'text-amber-700 dark:text-amber-400'
-                                : 'text-slate-900 dark:text-slate-100'
+                                : 'text-slate-900 dark:text-white'
                           }`}
                         >
                           {formatMoney(tx.amount, tx.currency)}
@@ -425,7 +425,7 @@ export function TransactionsView({
                               type="button"
                               onClick={() => onEdit(tx)}
                               aria-label={`Редактировать операцию ${tx.date} ${person?.name ?? ''}`}
-                              className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-md transition-colors"
+                              className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg transition-colors"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -433,7 +433,7 @@ export function TransactionsView({
                               type="button"
                               onClick={() => onDelete(tx)}
                               aria-label={`Удалить операцию ${tx.date} ${person?.name ?? ''}`}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md transition-colors"
+                              className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
