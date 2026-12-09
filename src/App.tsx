@@ -182,6 +182,20 @@ export default function App() {
   const [customThemes, setCustomThemes] = useState<CustomThemeDefinition[]>(() =>
     readStorage<CustomThemeDefinition[]>(LS_KEYS.customThemes, () => [])
   );
+  const [disableFloating, setDisableFloating] = useState<boolean>(() =>
+    readStorage<boolean>('balans_disable_floating_v1', () => true)
+  );
+  const [bgBrightness, setBgBrightness] = useState<number>(() =>
+    readStorage<number>('balans_bg_brightness_v1', () => 1.5)
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('balans_disable_floating_v1', JSON.stringify(disableFloating));
+      localStorage.setItem('balans_bg_brightness_v1', JSON.stringify(bgBrightness));
+    } catch {}
+  }, [disableFloating, bgBrightness]);
+
   const [glassOpacity, setGlassOpacity] = useState<number>(() =>
     clampGlassOpacity(readStorage<number>(LS_KEYS.glassOpacity, () => DEFAULT_GLASS_OPACITY))
   );
@@ -925,7 +939,12 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen liquid-canvas text-slate-900 dark:text-slate-100 transition-colors">
+      <div
+        className={`min-h-screen liquid-canvas text-slate-900 dark:text-slate-100 transition-colors ${
+          disableFloating ? 'static-interface' : ''
+        }`}
+        style={{ '--bg-brightness': bgBrightness } as React.CSSProperties}
+      >
         {/* Sticky Liquid Glass Top Bar (with iOS Safe Area insets) */}
         <header className="glass-header">
           <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-[52px] sm:h-16 py-1 sm:py-0 flex items-center justify-between gap-2 sm:gap-6">
@@ -1147,6 +1166,10 @@ export default function App() {
                   glassOpacity={glassOpacity}
                   themeMode={themeMode}
                   isDark={isDark}
+                  disableFloating={disableFloating}
+                  onToggleDisableFloating={setDisableFloating}
+                  bgBrightness={bgBrightness}
+                  onChangeBgBrightness={setBgBrightness}
                   onSelectPalette={setPaletteId}
                   onAddCustomTheme={handleAddCustomTheme}
                   onDeleteCustomTheme={handleDeleteCustomTheme}

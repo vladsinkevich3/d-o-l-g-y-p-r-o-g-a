@@ -64,6 +64,8 @@ export function PeopleCategoriesView({
   onSelectThemeMode,
   disableFloating,
   onToggleDisableFloating,
+  bgBrightness = 1.5,
+  onChangeBgBrightness,
   onAddPersonClick,
   onEditPersonClick,
   onDeletePerson,
@@ -80,6 +82,8 @@ export function PeopleCategoriesView({
   isDark: boolean;
   disableFloating?: boolean;
   onToggleDisableFloating?: (enabled: boolean) => void;
+  bgBrightness?: number;
+  onChangeBgBrightness?: (next: number) => void;
   onSelectPalette: (id: PaletteId) => void;
   onAddCustomTheme: (theme: CustomThemeDefinition) => void;
   onDeleteCustomTheme: (id: `custom_${string}`) => void;
@@ -260,6 +264,54 @@ export function PeopleCategoriesView({
           <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
             <span>Плотное стекло ({minTransparency}%)</span>
             <span>Прозрачный воздух ({maxTransparency}%)</span>
+          </div>
+        </div>
+
+        {/* Interface Stability & Background Customization */}
+        <div className="p-4 glass-track rounded-2xl space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                Фиксация интерфейса (убрать плавание)
+              </span>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Блокирует сдвиг и плавание элементов при скролле и касании на телефоне
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onToggleDisableFloating?.(!disableFloating)}
+              aria-pressed={disableFloating}
+              className={`min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-full transition-all ${
+                disableFloating
+                  ? 'glass-segment-active text-slate-900 dark:text-white font-semibold border border-accent'
+                  : 'glass-control text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              {disableFloating ? 'Включено (без плавания)' : 'Выключено'}
+            </button>
+          </div>
+
+          <div className="pt-2 border-t border-slate-900/[0.06] dark:border-white/[0.08] space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
+              <span>Яркость заднего фона</span>
+              <span className="font-mono-num text-accent">{Math.round(bgBrightness * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min={100}
+              max={190}
+              step={5}
+              value={Math.round(bgBrightness * 100)}
+              onChange={(e) => onChangeBgBrightness?.(Number(e.target.value) / 100)}
+              aria-label="Яркость заднего фона в процентах"
+              className="w-full h-2 rounded-full cursor-pointer accent-current text-accent"
+              style={{ accentColor: 'var(--app-accent)' }}
+            />
+            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Мягкий (100%)</span>
+              <span>Яркий насыщенный (190%)</span>
+            </div>
           </div>
         </div>
 

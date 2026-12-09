@@ -1167,10 +1167,7 @@ export function RatesPanel({
                     {cryptoQuote !== 'USD' && priceUsd > 0 && (
                       <div>≈ ${priceUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })}</div>
                     )}
-                    {priceInRub !== null && cryptoQuote !== 'RUB' && priceInRub > 0 && (
-                      <div>≈ {priceInRub.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ₽</div>
-                    )}
-                    {priceInByn !== null && cryptoQuote === 'RUB' && priceInByn > 0 && (
+                    {priceInByn !== null && cryptoQuote !== 'BYN' && priceInByn > 0 && (
                       <div>≈ {priceInByn.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} Br</div>
                     )}
                   </div>

@@ -45,9 +45,9 @@ export interface ThemePaletteDefinition {
   dark: ThemeModeTokens;
 }
 
-export const DEFAULT_GLASS_OPACITY = 0.46;
-export const MIN_GLASS_OPACITY = 0.18;
-export const MAX_GLASS_OPACITY = 0.85;
+export const DEFAULT_GLASS_OPACITY = 0.30;
+export const MIN_GLASS_OPACITY = 0.12;
+export const MAX_GLASS_OPACITY = 0.68;
 
 export const THEME_PALETTES: ThemePaletteDefinition[] = [
   {

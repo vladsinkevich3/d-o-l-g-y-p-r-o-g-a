@@ -9,7 +9,7 @@ import {
   TRANSACTION_TYPE_LABELS,
   TransactionType,
 } from '../types/debt';
-import { formatDateRu, formatMoney } from '../utils/debtMath';
+import { formatDateRu, formatDurationRu, formatMoney } from '../utils/debtMath';
 
 export function TransactionsView({
   transactions,
@@ -321,13 +321,13 @@ export function TransactionsView({
                       </div>
                     </div>
 
-                    {(tx.note || tx.dueDate) && (
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {tx.note}
-                        {tx.note && tx.dueDate ? ' · ' : ''}
-                        {tx.dueDate ? `срок ${formatDateRu(tx.dueDate)}` : ''}
+                    <div className="text-xs text-slate-500 dark:text-slate-400 space-y-0.5">
+                      {tx.note && <div>{tx.note}</div>}
+                      <div className="font-mono-num text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-2">
+                        <span>срок: {formatDurationRu(Math.max(0, Math.floor((Date.now() - Date.parse(`${tx.date}T00:00:00Z`)) / 86400000)))}</span>
+                        {tx.dueDate && <span>· по плану {formatDateRu(tx.dueDate)}</span>}
                       </div>
-                    )}
+                    </div>
 
                     <div className="flex items-center justify-between pt-1">
                       <div>
@@ -391,10 +391,13 @@ export function TransactionsView({
                         className="glass-row-hover transition-colors"
                       >
                         <td className="py-3 px-4 font-mono-num text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                          {formatDateRu(tx.date)}
+                          <div>{formatDateRu(tx.date)}</div>
+                          <div className="text-[11px] text-accent font-medium">
+                            {formatDurationRu(Math.max(0, Math.floor((Date.now() - Date.parse(`${tx.date}T00:00:00Z`)) / 86400000)))}
+                          </div>
                           {tx.dueDate && (
                             <div className="text-[11px] text-slate-400 dark:text-slate-500">
-                              срок {formatDateRu(tx.dueDate)}
+                              план: {formatDateRu(tx.dueDate)}
                             </div>
                           )}
                         </td>
