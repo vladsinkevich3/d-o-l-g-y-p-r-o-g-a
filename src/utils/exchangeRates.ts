@@ -3,6 +3,14 @@ import { DEFAULT_EXCHANGE_RATES_TO_USD } from './debtMath';
 
 export type RateAnchorCode = 'BYN' | 'RUB' | 'USD';
 export type RateDirectionMode = 'to_ref' | 'from_ref';
+export type CryptoQuoteCode = 'RUB' | 'BYN' | 'USD' | 'EUR';
+
+export const CRYPTO_QUOTE_OPTIONS: { code: CryptoQuoteCode; label: string; symbol: string }[] = [
+  { code: 'RUB', label: 'Российский рубль (RUB)', symbol: '₽' },
+  { code: 'BYN', label: 'Белорусский рубль (BYN)', symbol: 'Br' },
+  { code: 'USD', label: 'Доллар США (USD)', symbol: '$' },
+  { code: 'EUR', label: 'Евро (EUR)', symbol: '€' },
+];
 
 export interface CustomFiatRow {
   id: string;
@@ -160,6 +168,97 @@ export function extractCoreExchangeRates(
     }
   }
   return result;
+}
+
+/**
+ * Live conversion between two fiat currencies:
+ * e.g. 100 USD -> 303 BYN (when 1 BYN = 0.33 USD, so 1 USD = 3.03 BYN).
+ */
+export function convertFiatAmount(
+  amount: number,
+  fromCode: string,
+  toCode: string,
+  fiatRatesToUsd: Record<string, number>
+): number {
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  const fromUpper = fromCode.trim().toUpperCase();
+  const toUpper = toCode.trim().toUpperCase();
+  if (fromUpper === toUpper) return roundRate(amount);
+
+  const fromUsd = fiatRatesToUsd[fromUpper] ?? EXTENDED_FIAT_DEFAULTS_TO_USD[fromUpper] ?? 1;
+  const toUsd = fiatRatesToUsd[toUpper] ?? EXTENDED_FIAT_DEFAULTS_TO_USD[toUpper] ?? 1;
+  if (fromUsd <= 0 || toUsd <= 0) return 0;
+
+  return roundRate(amount * (fromUsd / toUsd));
+}
+
+/**
+ * Price of 1 unit of cryptocurrency quoted in any fiat currency (RUB, BYN, USD, EUR, etc.)
+ */
+export function computeCryptoPriceInFiat(
+  symbol: string,
+  fiatCode: string,
+  cryptoRatesUsd: Record<string, number>,
+  fiatRatesToUsd: Record<string, number>
+): number {
+  const sym = symbol.trim().toUpperCase();
+  const priceUsd = cryptoRatesUsd[sym] ?? DEFAULT_CRYPTO_USD_PRICES[sym] ?? 0;
+  if (priceUsd <= 0) return 0;
+
+  const fiatUpper = fiatCode.trim().toUpperCase();
+  const fiatUsd = fiatRatesToUsd[fiatUpper] ?? EXTENDED_FIAT_DEFAULTS_TO_USD[fiatUpper] ?? 1;
+  if (fiatUsd <= 0) return 0;
+
+  return roundRate(priceUsd / fiatUsd);
+}
+
+/**
+ * Converts a fiat price of crypto back into USD for storage.
+ * e.g. 100 RUB for USDT where 1 RUB = 0.0102 USD -> 1.02 USD
+ */
+export function convertCryptoPriceFromFiatToUsd(
+  fiatPrice: number,
+  fiatCode: string,
+  fiatRatesToUsd: Record<string, number>
+): number {
+  if (!Number.isFinite(fiatPrice) || fiatPrice <= 0) return 0;
+  const fiatUpper = fiatCode.trim().toUpperCase();
+  const fiatUsd = fiatRatesToUsd[fiatUpper] ?? EXTENDED_FIAT_DEFAULTS_TO_USD[fiatUpper] ?? 1;
+  return roundRate(fiatPrice * fiatUsd);
+}
+
+/**
+ * Converts a crypto amount into fiat (e.g. 0.05 BTC in RUB).
+ */
+export function convertCryptoToFiat(
+  cryptoAmount: number,
+  cryptoSymbol: string,
+  fiatCode: string,
+  cryptoRatesUsd: Record<string, number>,
+  fiatRatesToUsd: Record<string, number>
+): number {
+  if (!Number.isFinite(cryptoAmount) || cryptoAmount <= 0) return 0;
+  const unitPriceFiat = computeCryptoPriceInFiat(cryptoSymbol, fiatCode, cryptoRatesUsd, fiatRatesToUsd);
+  return roundRate(cryptoAmount * unitPriceFiat);
+}
+
+/**
+ * Converts a fiat amount into crypto (e.g. 10 000 RUB in USDT).
+ */
+export function convertFiatToCrypto(
+  fiatAmount: number,
+  fiatCode: string,
+  cryptoSymbol: string,
+  cryptoRatesUsd: Record<string, number>,
+  fiatRatesToUsd: Record<string, number>
+): number {
+  if (!Number.isFinite(fiatAmount) || fiatAmount <= 0) return 0;
+  const unitPriceFiat = computeCryptoPriceInFiat(cryptoSymbol, fiatCode, cryptoRatesUsd, fiatRatesToUsd);
+  if (unitPriceFiat <= 0) return 0;
+  const raw = fiatAmount / unitPriceFiat;
+  if (raw >= 100) return roundRate(raw);
+  if (raw >= 1) return Math.round((raw + Number.EPSILON) * 10000) / 10000;
+  return Math.round((raw + Number.EPSILON) * 1000000) / 1000000;
 }
 
 /**

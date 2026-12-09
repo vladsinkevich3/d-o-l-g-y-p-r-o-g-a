@@ -468,6 +468,10 @@ export function buildWhatsAppReminderUrl(phone: string, message: string): string
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
+export const DEFAULT_ERIP_PAYMENT_PATH =
+  'ЕРИП → Банковские и финансовые услуги → Банки и НКФО → Альфа банк → Пополнение счета';
+export const DEFAULT_ERIP_ACCOUNT_NUMBER = 'BY80ALFA301430YPH30010270000';
+
 export function buildReminderMessage(
   summary: PersonBalanceSummary,
   pendingSchedules: RepaymentSchedule[] = []
@@ -499,7 +503,12 @@ export function buildReminderMessage(
     : '';
 
   if (owedToMe.length > 0) {
-    return `Привет, ${firstName}! ${parts.join('. ')}.${scheduleLine} Я не тороплю, а просто напоминаю и жду, когда ты вернёшь.`;
+    return (
+      `Привет, ${firstName}! ${parts.join('. ')}.${scheduleLine} Я не тороплю, а просто напоминаю и жду, когда ты вернёшь.\n\n` +
+      `Путь оплаты (ЕРИП):\n` +
+      `${DEFAULT_ERIP_PAYMENT_PATH}\n` +
+      `Счёт: ${DEFAULT_ERIP_ACCOUNT_NUMBER}`
+    );
   }
 
   return `Привет, ${firstName}! ${parts.join('. ')}.${scheduleLine} Напиши, пожалуйста, когда будет удобно закрыть.`;

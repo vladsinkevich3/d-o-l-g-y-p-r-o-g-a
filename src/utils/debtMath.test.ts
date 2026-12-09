@@ -14,7 +14,12 @@ import {
 } from './debtMath';
 import {
   applyEditedPairRateValue,
+  computeCryptoPriceInFiat,
   computePairRateValue,
+  convertCryptoPriceFromFiatToUsd,
+  convertCryptoToFiat,
+  convertFiatAmount,
+  convertFiatToCrypto,
   parseCryptoUsdFromCurrencyApi,
   parseUsdRatesToBaseUsd,
 } from './exchangeRates';
@@ -355,6 +360,59 @@ test('Fiat pair direction toggle and crypto-to-USD parsing work accurately', () 
   assert.ok(crypto.BTC > 95000);
   assert.equal(crypto.USDT, 1);
   assert.ok(Math.abs(crypto.TON - 1 / 0.18) < 0.01);
+});
+
+test('Live Currency and Crypto Calculator calculations match user requirements', () => {
+  const fiatRates = {
+    USD: 1,
+    BYN: 1 / 3.03, // 1 USD = 3.03 BYN
+    RUB: 0.0102, // 1 USD ≈ 98.04 RUB
+    EUR: 1.08, // 1 EUR = 1.08 USD
+  };
+  const cryptoRates = {
+    BTC: 96500,
+    ETH: 3420,
+    USDT: 1,
+    TON: 5.45,
+    SOL: 215,
+  };
+
+  // 1. User example: 100 USD -> 303 BYN
+  const bynResult = convertFiatAmount(100, 'USD', 'BYN', fiatRates);
+  assert.equal(bynResult, 303);
+
+  // 2. Reverse: 303 BYN -> 100 USD
+  const usdReverse = convertFiatAmount(303, 'BYN', 'USD', fiatRates);
+  assert.equal(usdReverse, 100);
+
+  // 3. 100 USD to RUB -> 9803.92 RUB
+  const rubResult = convertFiatAmount(100, 'USD', 'RUB', fiatRates);
+  assert.ok(Math.abs(rubResult - 9803.92) < 0.02);
+
+  // 4. Crypto prices quoted in RUB (Russian Ruble)
+  const btcRub = computeCryptoPriceInFiat('BTC', 'RUB', cryptoRates, fiatRates);
+  assert.ok(btcRub > 9000000);
+  const usdtRub = computeCryptoPriceInFiat('USDT', 'RUB', cryptoRates, fiatRates);
+  assert.ok(Math.abs(usdtRub - 98.04) < 0.02);
+  const tonRub = computeCryptoPriceInFiat('TON', 'RUB', cryptoRates, fiatRates);
+  assert.ok(Math.abs(tonRub - 534.31) < 0.02);
+
+  // 5. Crypto prices quoted in BYN (Belarusian Ruble)
+  const tonByn = computeCryptoPriceInFiat('TON', 'BYN', cryptoRates, fiatRates);
+  // 5.45 * 3.03 ≈ 16.51 BYN
+  assert.ok(Math.abs(tonByn - 16.51) < 0.02);
+
+  // 6. Crypto to Fiat conversion: 0.05 BTC in RUB
+  const cryptoConvRub = convertCryptoToFiat(0.05, 'BTC', 'RUB', cryptoRates, fiatRates);
+  assert.ok(Math.abs(cryptoConvRub - 0.05 * btcRub) < 0.1);
+
+  // 7. Fiat to Crypto conversion: 10 000 RUB in USDT
+  const usdtFromRub = convertFiatToCrypto(10000, 'RUB', 'USDT', cryptoRates, fiatRates);
+  assert.ok(Math.abs(usdtFromRub - 102.0) < 0.1);
+
+  // 8. Editing crypto in quote currency (e.g. USDT set to 100 RUB)
+  const editedUsd = convertCryptoPriceFromFiatToUsd(100, 'RUB', fiatRates);
+  assert.equal(editedUsd, 1.02);
 });
 
 test('THEME_PALETTES provides >=12 themes, custom theme builder, and glass opacity scaling', () => {

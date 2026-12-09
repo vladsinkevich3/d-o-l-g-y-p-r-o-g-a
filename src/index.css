@@ -55,11 +55,16 @@
     background-color: var(--app-canvas);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
   }
 
   body {
     background-color: var(--app-canvas);
     min-height: 100vh;
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
   }
 
   h1,
@@ -79,15 +84,29 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Atmospheric backdrop for Liquid Glass refraction */
+/* Atmospheric backdrop for Liquid Glass refraction - uses fixed pseudo-element to avoid mobile scroll lag */
 .liquid-canvas {
+  background-color: var(--app-canvas);
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 280ms ease;
+}
+
+.liquid-canvas::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: var(--app-canvas);
   background-image:
     radial-gradient(62% 52% at 10% 4%, var(--app-ambient-1) 0%, transparent 72%),
     radial-gradient(54% 48% at 92% 10%, var(--app-ambient-2) 0%, transparent 70%),
     radial-gradient(68% 55% at 50% 96%, var(--app-ambient-3) 0%, transparent 74%);
-  background-attachment: fixed;
-  transition: background-color 280ms ease;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  will-change: transform;
 }
 
 /* Primary Liquid Glass panel */
@@ -236,4 +255,25 @@
   .glass-accent-btn {
     transition: none;
   }
+}
+
+/* Static Mode: locks interface on mobile, completely eliminating any sway, scale, or floating motion */
+.static-interface,
+.static-interface * {
+  touch-action: pan-y !important;
+  overscroll-behavior: none !important;
+}
+
+.static-interface .glass-panel,
+.static-interface .glass-control,
+.static-interface .glass-accent-btn,
+.static-interface .glass-dock,
+.static-interface button {
+  transform: none !important;
+  transition-property: background-color, border-color, opacity !important;
+  transition-duration: 120ms !important;
+}
+
+.static-interface * {
+  -webkit-tap-highlight-color: transparent;
 }

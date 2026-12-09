@@ -18,6 +18,8 @@ import {
   buildTelegramReminderUrl,
   buildWhatsAppReminderUrl,
   computeBulkSplit,
+  DEFAULT_ERIP_ACCOUNT_NUMBER,
+  DEFAULT_ERIP_PAYMENT_PATH,
   formatMoney,
   generateSafeId,
   roundCents,
@@ -831,11 +833,13 @@ export function ReminderModal({
 }) {
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState(false);
+  const [ibanCopied, setIbanCopied] = useState(false);
 
   useEffect(() => {
     if (!summary) return;
     setMessage(buildReminderMessage(summary, schedules));
     setCopied(false);
+    setIbanCopied(false);
   }, [summary, schedules]);
 
   const tgUrl = summary ? buildTelegramReminderUrl(summary.person.telegram, message) : '';
@@ -905,11 +909,38 @@ export function ReminderModal({
           </label>
           <textarea
             id="reminder-text"
-            rows={4}
+            rows={6}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="w-full px-3 py-2 text-sm glass-input rounded-2xl text-slate-900 dark:text-white"
+            className="w-full px-3 py-2 text-sm font-sans glass-input rounded-2xl text-slate-900 dark:text-white"
           />
+        </div>
+
+        <div className="p-3.5 glass-track rounded-2xl space-y-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-slate-900 dark:text-white">
+              Путь оплаты в ЕРИП:
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(DEFAULT_ERIP_ACCOUNT_NUMBER);
+                  setIbanCopied(true);
+                  setTimeout(() => setIbanCopied(false), 2000);
+                } catch {}
+              }}
+              className="px-2.5 py-1 text-[11px] font-medium glass-control rounded-full hover:border-accent text-slate-700 dark:text-slate-200"
+            >
+              {ibanCopied ? 'Счёт скопирован!' : 'Скопировать счёт'}
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+            {DEFAULT_ERIP_PAYMENT_PATH}
+          </p>
+          <p className="font-mono-num text-xs font-bold text-accent select-all pt-0.5">
+            {DEFAULT_ERIP_ACCOUNT_NUMBER}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 pt-1">

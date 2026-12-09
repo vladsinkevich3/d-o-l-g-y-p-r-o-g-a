@@ -62,6 +62,8 @@ export function PeopleCategoriesView({
   onDeleteCustomTheme,
   onChangeGlassOpacity,
   onSelectThemeMode,
+  disableFloating,
+  onToggleDisableFloating,
   onAddPersonClick,
   onEditPersonClick,
   onDeletePerson,
@@ -76,6 +78,8 @@ export function PeopleCategoriesView({
   glassOpacity: number;
   themeMode: ThemeMode;
   isDark: boolean;
+  disableFloating?: boolean;
+  onToggleDisableFloating?: (enabled: boolean) => void;
   onSelectPalette: (id: PaletteId) => void;
   onAddCustomTheme: (theme: CustomThemeDefinition) => void;
   onDeleteCustomTheme: (id: `custom_${string}`) => void;
