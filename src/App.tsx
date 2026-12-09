@@ -619,6 +619,7 @@ export default function App() {
         [row.code]: prev[row.code] ?? roundRate(initialUsdRate),
       }));
     }
+    void handleRefreshRates(true);
   };
 
   const handleRemoveFiatRow = (id: string) => {
@@ -648,6 +649,7 @@ export default function App() {
         [item.symbol]: DEFAULT_CRYPTO_USD_PRICES[item.symbol],
       }));
     }
+    void handleRefreshRates(true);
   };
 
   const handleRemoveCryptoItem = (id: string) => {
