@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Bell, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { Bell, CheckCircle2, Plus, Trash2, X } from 'lucide-react';
 import {
   CURRENCIES,
   CurrencyCode,
@@ -142,18 +142,44 @@ export function SchedulesView({
             <label htmlFor="sched-amount" className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
               Сумма
             </label>
-            <input
-              id="sched-amount"
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0.01"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="50.00"
-              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
-            />
+            <div className="relative flex items-center">
+              <input
+                id="sched-amount"
+                type="text"
+                inputMode="decimal"
+                required
+                value={amount}
+                onChange={(e) => {
+                  const cleaned = e.target.value.replace(/[^\d.,]/g, '');
+                  let hasSep = false;
+                  let out = '';
+                  for (const ch of cleaned) {
+                    if (ch === '.' || ch === ',') {
+                      if (!hasSep) {
+                        out += ch;
+                        hasSep = true;
+                      }
+                    } else {
+                      out += ch;
+                    }
+                  }
+                  setAmount(out);
+                }}
+                placeholder="50.00"
+                className="w-full min-h-[44px] sm:min-h-0 pl-3 pr-8 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
+              />
+              {amount.length > 0 && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setAmount('')}
+                  aria-label="Очистить сумму возврата"
+                  className="absolute right-1.5 flex items-center justify-center w-6 h-6 rounded-full text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
           <div>
             <label htmlFor="sched-currency" className="block text-xs text-slate-600 dark:text-slate-300 mb-1">

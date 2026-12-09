@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image as ImageIcon, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { Image as ImageIcon, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import {
   Category,
   CURRENCIES,
@@ -159,7 +159,7 @@ export function TransactionsView({
 
       {/* Filters */}
       <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-        <div className="lg:col-span-2 relative">
+        <div className="lg:col-span-2 relative flex items-center">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
@@ -167,8 +167,19 @@ export function TransactionsView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Поиск по имени или комментарию..."
-            className="w-full min-h-[42px] sm:min-h-0 pl-9 pr-3 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
+            className="w-full min-h-[42px] sm:min-h-0 pl-9 pr-8 py-2 text-sm glass-input rounded-xl text-slate-900 dark:text-white"
           />
+          {search.length > 0 && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setSearch('')}
+              aria-label="Очистить поиск"
+              className="absolute right-2 flex items-center justify-center w-6 h-6 rounded-full text-slate-400 hover:text-slate-800 dark:hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         <select

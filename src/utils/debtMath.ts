@@ -17,10 +17,9 @@ import {
 export const DEFAULT_EXCHANGE_RATES_TO_USD: ExchangeRates = {
   USD: 1,
   EUR: 1.08,
-  BYN: 0.305,
+  BYN: 0.33003,
   RUB: 0.0102,
   PLN: 0.25,
-  UAH: 0.024,
 };
 
 export function roundCents(value: number): number {

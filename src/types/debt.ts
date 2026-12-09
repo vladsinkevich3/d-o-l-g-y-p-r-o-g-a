@@ -1,4 +1,4 @@
-export type CurrencyCode = 'BYN' | 'USD' | 'EUR' | 'RUB' | 'PLN' | 'UAH';
+export type CurrencyCode = 'BYN' | 'USD' | 'EUR' | 'RUB' | 'PLN';
 
 export const CURRENCIES: { code: CurrencyCode; symbol: string; name: string }[] = [
   { code: 'BYN', symbol: 'Br', name: 'Белорусский рубль' },
@@ -6,7 +6,6 @@ export const CURRENCIES: { code: CurrencyCode; symbol: string; name: string }[] 
   { code: 'EUR', symbol: '€', name: 'Евро' },
   { code: 'RUB', symbol: '₽', name: 'Российский рубль' },
   { code: 'PLN', symbol: 'zł', name: 'Польский злотый' },
-  { code: 'UAH', symbol: '₴', name: 'Гривна' },
 ];
 
 export type TransactionType = 'lent' | 'returned_to_me' | 'i_borrowed' | 'i_returned';

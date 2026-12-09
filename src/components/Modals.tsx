@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, Image as ImageIcon, Plus, Trash2, Users, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Category,
   CURRENCIES,
@@ -158,8 +159,6 @@ export function TransactionModal({
     });
   }, [bulkMode, parsedAmountPreview, selectedPersonIds.length, splitMode, includeMe]);
 
-  if (!isOpen) return null;
-
   const toggleBulkMode = (nextBulk: boolean) => {
     setBulkMode(nextBulk);
     setError('');
@@ -315,15 +314,46 @@ export function TransactionModal({
     }
   };
 
+  const sanitizeAmountDraft = (raw: string): string => {
+    const cleaned = raw.replace(/[^\d.,]/g, '');
+    let hasSep = false;
+    let out = '';
+    for (const ch of cleaned) {
+      if (ch === '.' || ch === ',') {
+        if (!hasSep) {
+          out += ch;
+          hasSep = true;
+        }
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  };
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tx-modal-title"
-    >
-      <div className="w-full sm:max-w-lg glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
-        <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto mb-3 sm:hidden" aria-hidden="true" />
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="tx-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tx-modal-title"
+        >
+          <motion.div
+            key="tx-modal-sheet"
+            initial={{ opacity: 0, y: 28, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 24, scale: 0.97 }}
+            transition={{ type: 'spring', damping: 32, stiffness: 380, mass: 0.85 }}
+            className="w-full sm:max-w-lg glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6"
+          >
+            <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto mb-3 sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between mb-4">
           <h2 id="tx-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
             {initialTx ? 'Редактировать запись' : bulkMode ? 'Массовый долг' : 'Новая операция'}
@@ -569,18 +599,29 @@ export function TransactionModal({
                     : 'Общая сумма чека'
                   : 'Сумма'}
               </label>
-              <input
-                id="tx-amount"
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                min="0.01"
-                required
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder={splitMode === 'divide' ? '12.00' : '2.50'}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
-              />
+              <div className="relative flex items-center">
+                <input
+                  id="tx-amount"
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={amount}
+                  onChange={(e) => setAmount(sanitizeAmountDraft(e.target.value))}
+                  placeholder={splitMode === 'divide' ? '12.00' : '2.50'}
+                  className="w-full min-h-[44px] sm:min-h-0 pl-3 pr-8 py-2 text-sm font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
+                />
+                {amount.length > 0 && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setAmount('')}
+                    aria-label="Очистить сумму"
+                    className="absolute right-1.5 flex items-center justify-center w-6 h-6 rounded-full text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
             <div>
               <label htmlFor="tx-currency" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
@@ -772,8 +813,10 @@ export function TransactionModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -795,10 +838,8 @@ export function ReminderModal({
     setCopied(false);
   }, [summary, schedules]);
 
-  if (!summary) return null;
-
-  const tgUrl = buildTelegramReminderUrl(summary.person.telegram, message);
-  const waUrl = buildWhatsAppReminderUrl(summary.person.phone, message);
+  const tgUrl = summary ? buildTelegramReminderUrl(summary.person.telegram, message) : '';
+  const waUrl = summary ? buildWhatsAppReminderUrl(summary.person.phone, message) : '';
 
   const handleCopy = async () => {
     try {
@@ -811,13 +852,27 @@ export function ReminderModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="reminder-modal-title"
-    >
-      <div className="w-full sm:max-w-md glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+    <AnimatePresence>
+      {summary && (
+        <motion.div
+          key="reminder-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reminder-modal-title"
+        >
+          <motion.div
+            key="reminder-modal-sheet"
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.97 }}
+            transition={{ type: 'spring', damping: 32, stiffness: 380, mass: 0.85 }}
+            className="w-full sm:max-w-md glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6"
+          >
         <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between">
           <h2 id="reminder-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -889,8 +944,10 @@ export function ReminderModal({
             <span>{copied ? 'Скопировано' : 'Копировать'}</span>
           </button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -901,38 +958,53 @@ export function ReceiptPreviewModal({
   receipt: ReceiptRecord | null;
   onClose: () => void;
 }) {
-  if (!receipt) return null;
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-md p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="receipt-preview-title"
-    >
-      <div className="sm:max-w-xl w-full glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 space-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5">
-        <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden" aria-hidden="true" />
-        <div className="flex items-center justify-between">
-          <h2 id="receipt-preview-title" className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-            Чек · {receipt.fileName}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрыть просмотр чека"
-            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full"
+    <AnimatePresence>
+      {receipt && (
+        <motion.div
+          key="receipt-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-md p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="receipt-preview-title"
+        >
+          <motion.div
+            key="receipt-modal-sheet"
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.97 }}
+            transition={{ type: 'spring', damping: 32, stiffness: 380, mass: 0.85 }}
+            className="sm:max-w-xl w-full glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 space-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5"
           >
-            <X className="w-5 h-5 sm:w-4 sm:h-4" />
-          </button>
-        </div>
-        <div className="max-h-[70vh] overflow-auto flex justify-center glass-track rounded-2xl p-2">
-          <img
-            src={receipt.dataUrl}
-            alt={`Фото чека ${receipt.fileName}`}
-            className="max-w-full max-h-[65vh] object-contain rounded-xl"
-          />
-        </div>
-      </div>
-    </div>
+            <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden" aria-hidden="true" />
+            <div className="flex items-center justify-between">
+              <h2 id="receipt-preview-title" className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                Чек · {receipt.fileName}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Закрыть просмотр чека"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full"
+              >
+                <X className="w-5 h-5 sm:w-4 sm:h-4" />
+              </button>
+            </div>
+            <div className="max-h-[70vh] overflow-auto flex justify-center glass-track rounded-2xl p-2">
+              <img
+                src={receipt.dataUrl}
+                alt={`Фото чека ${receipt.fileName}`}
+                className="max-w-full max-h-[65vh] object-contain rounded-xl"
+              />
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -970,8 +1042,6 @@ export function QuickPersonModal({
     }
   }, [isOpen, initialPerson]);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -997,13 +1067,27 @@ export function QuickPersonModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="person-modal-title"
-    >
-      <div className="w-full sm:max-w-md glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="person-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-sm p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="person-modal-title"
+        >
+          <motion.div
+            key="person-modal-sheet"
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.97 }}
+            transition={{ type: 'spring', damping: 32, stiffness: 380, mass: 0.85 }}
+            className="w-full sm:max-w-md glass-sheet rounded-t-[28px] sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6"
+          >
         <div className="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between">
           <h2 id="person-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -1092,7 +1176,9 @@ export function QuickPersonModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

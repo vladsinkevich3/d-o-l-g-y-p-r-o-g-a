@@ -12,7 +12,12 @@ import {
   formatDurationRu,
   roundCents,
 } from './debtMath';
-import { parseUsdRatesToBaseUsd } from './exchangeRates';
+import {
+  applyEditedPairRateValue,
+  computePairRateValue,
+  parseCryptoUsdFromCurrencyApi,
+  parseUsdRatesToBaseUsd,
+} from './exchangeRates';
 import { getThemeCssVars, getThemePalette, isValidPaletteId, THEME_PALETTES } from './themePalettes';
 import { getSeedPeople, getSeedTransactions } from './seedData';
 import { Category, DebtTransaction, Person } from '../types/debt';
@@ -304,17 +309,41 @@ test('parseUsdRatesToBaseUsd inverts USD-quoted rates to 1-unit-in-USD accuratel
   const parsed = parseUsdRatesToBaseUsd({
     USD: 1,
     EUR: 0.9259259,
-    BYN: 3.25,
+    BYN: 3.03,
     RUB: 100,
     PLN: 4,
-    UAH: 40,
   });
   assert.ok(parsed);
   assert.equal(parsed.USD, 1);
   assert.equal(parsed.RUB, 0.01);
   assert.equal(parsed.PLN, 0.25);
-  assert.equal(parsed.UAH, 0.025);
-  assert.ok(Math.abs(parsed.BYN - 1 / 3.25) < 0.0001);
+  assert.ok(Math.abs(parsed.BYN - 1 / 3.03) < 0.0001);
+});
+
+test('Fiat pair direction toggle and crypto-to-USD parsing work accurately', () => {
+  const rates = { USD: 1, BYN: 1 / 3.03, EUR: 1.08, RUB: 0.0102, PLN: 0.25 };
+  // 1 USD in BYN = 3.03
+  assert.equal(computePairRateValue('USD', 'BYN', 'to_ref', rates), 3.03);
+  // 1 BYN in USD ≈ 0.33003
+  assert.ok(Math.abs(computePairRateValue('USD', 'BYN', 'from_ref', rates) - 0.33003) < 0.0001);
+
+  // Editing 1 USD -> BYN to 3.15 updates BYN USD value to ~0.31746 while USD remains 1
+  const updated = applyEditedPairRateValue('USD', 'BYN', 'to_ref', 3.15, rates);
+  assert.equal(updated.USD, 1);
+  assert.equal(computePairRateValue('USD', 'BYN', 'to_ref', updated), 3.15);
+
+  // Editing EUR -> BYN to 3.40 updates EUR cleanly against new BYN anchor
+  const updatedEur = applyEditedPairRateValue('EUR', 'BYN', 'to_ref', 3.4, updated);
+  assert.equal(computePairRateValue('EUR', 'BYN', 'to_ref', updatedEur), 3.4);
+
+  // Crypto parsing: 1 USD = 0.0000105 BTC => 1 BTC ≈ 95238.10 USD
+  const crypto = parseCryptoUsdFromCurrencyApi(
+    { btc: 0.0000105, eth: 0.00029, usdt: 1, ton: 0.18 },
+    ['BTC', 'ETH', 'USDT', 'TON']
+  );
+  assert.ok(crypto.BTC > 95000);
+  assert.equal(crypto.USDT, 1);
+  assert.ok(Math.abs(crypto.TON - 1 / 0.18) < 0.01);
 });
 
 test('THEME_PALETTES provides valid light and dark Liquid Glass CSS variables with safe fallback', () => {

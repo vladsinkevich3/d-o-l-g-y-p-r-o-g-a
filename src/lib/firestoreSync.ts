@@ -542,10 +542,10 @@ export async function cloudFetchReceipt(uid: string, receiptId: string): Promise
 }
 
 export async function checkCloudHasData(uid: string): Promise<boolean> {
-  const path = `users/${uid}/people`;
+  const path = `users/${uid}/transactions`;
   try {
     const snap = await getDocs(
-      query(collection(db, `users/${uid}/people`), where('ownerId', '==', uid), limit(1))
+      query(collection(db, `users/${uid}/transactions`), where('ownerId', '==', uid), limit(1))
     );
     return !snap.empty;
   } catch (error) {
@@ -553,7 +553,19 @@ export async function checkCloudHasData(uid: string): Promise<boolean> {
   }
 }
 
-export async function cloudImportLocalState(
+export async function cloudHasPdfTransactions(uid: string): Promise<boolean> {
+  const path = `users/${uid}/transactions`;
+  try {
+    const snap = await getDocs(
+      query(collection(db, `users/${uid}/transactions`), where('ownerId', '==', uid), limit(500))
+    );
+    return snap.docs.some((d) => d.id.startsWith('pdf_'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function cloudSyncMissingRecords(
   uid: string,
   payload: {
     people: Person[];
@@ -562,14 +574,31 @@ export async function cloudImportLocalState(
     schedules: RepaymentSchedule[];
     receipts: Record<string, ReceiptRecord>;
   }
-): Promise<void> {
+): Promise<{ addedCount: number }> {
   const path = `users/${uid}`;
   try {
-    const ops: ((batch: ReturnType<typeof writeBatch>) => void)[] = [];
+    const [catSnap, peopleSnap, txSnap, schedSnap] = await Promise.all([
+      getDocs(query(collection(db, `users/${uid}/categories`), where('ownerId', '==', uid), limit(200))),
+      getDocs(query(collection(db, `users/${uid}/people`), where('ownerId', '==', uid), limit(300))),
+      getDocs(query(collection(db, `users/${uid}/transactions`), where('ownerId', '==', uid), limit(1500))),
+      getDocs(query(collection(db, `users/${uid}/schedules`), where('ownerId', '==', uid), limit(400))),
+    ]);
 
+    const existingCatIds = new Set(catSnap.docs.map((d) => d.id));
+    const existingPeopleIds = new Set(peopleSnap.docs.map((d) => d.id));
+    const existingTxIds = new Set(txSnap.docs.map((d) => d.id));
+    const existingSchedIds = new Set(schedSnap.docs.map((d) => d.id));
+
+    let addedCount = 0;
+
+    // Step 1: Commit categories and people FIRST so Firestore existsAfter() rules succeed for subsequent transaction batches
+    const prereqOps: ((batch: ReturnType<typeof writeBatch>) => void)[] = [];
     for (const c of payload.categories) {
       const id = sanitizeId(c.id);
-      ops.push((batch) =>
+      if (existingCatIds.has(id)) continue;
+      existingCatIds.add(id);
+      addedCount += 1;
+      prereqOps.push((batch) =>
         batch.set(doc(db, 'users', uid, 'categories', id), {
           id,
           ownerId: uid,
@@ -583,7 +612,10 @@ export async function cloudImportLocalState(
 
     for (const p of payload.people) {
       const id = sanitizeId(p.id);
-      ops.push((batch) =>
+      if (existingPeopleIds.has(id)) continue;
+      existingPeopleIds.add(id);
+      addedCount += 1;
+      prereqOps.push((batch) =>
         batch.set(doc(db, 'users', uid, 'people', id), {
           id,
           ownerId: uid,
@@ -597,9 +629,24 @@ export async function cloudImportLocalState(
       );
     }
 
+    for (let start = 0; start < prereqOps.length; start += 350) {
+      const batch = writeBatch(db);
+      for (const op of prereqOps.slice(start, start + 350)) {
+        op(batch);
+      }
+      await batch.commit();
+    }
+
+    // Step 2: Commit missing transactions and schedules (references people & categories committed above)
+    const txOps: ((batch: ReturnType<typeof writeBatch>) => void)[] = [];
+    const createdTxIds = new Set<string>();
     for (const tx of payload.transactions) {
       const id = sanitizeId(tx.id);
-      ops.push((batch) =>
+      if (existingTxIds.has(id)) continue;
+      existingTxIds.add(id);
+      createdTxIds.add(id);
+      addedCount += 1;
+      txOps.push((batch) =>
         batch.set(doc(db, 'users', uid, 'transactions', id), {
           id,
           ownerId: uid,
@@ -620,7 +667,10 @@ export async function cloudImportLocalState(
 
     for (const sc of payload.schedules) {
       const id = sanitizeId(sc.id);
-      ops.push((batch) =>
+      if (existingSchedIds.has(id)) continue;
+      existingSchedIds.add(id);
+      addedCount += 1;
+      txOps.push((batch) =>
         batch.set(doc(db, 'users', uid, 'schedules', id), {
           id,
           ownerId: uid,
@@ -637,13 +687,25 @@ export async function cloudImportLocalState(
       );
     }
 
+    for (let start = 0; start < txOps.length; start += 350) {
+      const batch = writeBatch(db);
+      for (const op of txOps.slice(start, start + 350)) {
+        op(batch);
+      }
+      await batch.commit();
+    }
+
+    // Step 3: Commit receipts referencing committed transactions
+    const recOps: ((batch: ReturnType<typeof writeBatch>) => void)[] = [];
     for (const rec of Object.values(payload.receipts)) {
+      const txId = sanitizeId(rec.txId);
+      if (!createdTxIds.has(txId)) continue;
       const id = sanitizeId(rec.id);
-      ops.push((batch) =>
+      recOps.push((batch) =>
         batch.set(doc(db, 'users', uid, 'receipts', id), {
           id,
           ownerId: uid,
-          txId: sanitizeId(rec.txId),
+          txId,
           dataUrl: rec.dataUrl.slice(0, 300000),
           fileName: sanitizeStr(rec.fileName || 'receipt.jpg', 120) || 'receipt.jpg',
           createdAt: serverTimestamp(),
@@ -651,14 +713,29 @@ export async function cloudImportLocalState(
       );
     }
 
-    for (let start = 0; start < ops.length; start += 400) {
+    for (let start = 0; start < recOps.length; start += 350) {
       const batch = writeBatch(db);
-      for (const op of ops.slice(start, start + 400)) {
+      for (const op of recOps.slice(start, start + 350)) {
         op(batch);
       }
       await batch.commit();
     }
+
+    return { addedCount };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
+}
+
+export async function cloudImportLocalState(
+  uid: string,
+  payload: {
+    people: Person[];
+    categories: Category[];
+    transactions: DebtTransaction[];
+    schedules: RepaymentSchedule[];
+    receipts: Record<string, ReceiptRecord>;
+  }
+): Promise<void> {
+  await cloudSyncMissingRecords(uid, payload);
 }

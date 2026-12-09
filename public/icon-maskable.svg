@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07132c" />
+      <stop offset="50%" stop-color="#0d3b75" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <radialGradient id="causticTopLeft" cx="0.22" cy="0.18" r="0.65">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.78" />
+      <stop offset="52%" stop-color="#38bdf8" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="causticBottomRight" cx="0.82" cy="0.84" r="0.62">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.68" />
+      <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.20" />
+      <stop offset="100%" stop-color="#0d3b75" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="glassBack" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.08" />
+    </linearGradient>
+    <linearGradient id="glassFront" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.54" />
+      <stop offset="48%" stop-color="#e0f2fe" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14" />
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.36" />
+      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.68" />
+    </linearGradient>
+    <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="50%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#60a5fa" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bgGrad)" />
+  <rect width="512" height="512" fill="url(#causticTopLeft)" />
+  <rect width="512" height="512" fill="url(#causticBottomRight)" />
+
+  <!-- Safe-zone scaled emblem (~72% inside central 80% safe circle) -->
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <circle cx="256" cy="256" r="192" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2.5" />
+    <g transform="translate(256 256) rotate(-7) translate(-256 -256)">
+      <rect x="112" y="136" width="288" height="224" rx="52" fill="url(#glassBack)" stroke="url(#rimGrad)" stroke-width="3" />
+    </g>
+    <rect x="102" y="150" width="308" height="228" rx="54" fill="url(#glassFront)" stroke="url(#rimGrad)" stroke-width="3.5" />
+    <rect x="150" y="156" width="212" height="3" rx="1.5" fill="#ffffff" fill-opacity="0.72" />
+    <rect x="249" y="212" width="14" height="114" rx="7" fill="#ffffff" fill-opacity="0.96" />
+    <rect x="208" y="314" width="96" height="14" rx="7" fill="#ffffff" fill-opacity="0.96" />
+    <rect x="164" y="216" width="184" height="14" rx="7" fill="url(#beamGrad)" />
+    <circle cx="256" cy="214" r="15" fill="#ffffff" />
+    <circle cx="256" cy="214" r="6.5" fill="#0284c7" />
+    <rect x="176" y="228" width="6" height="26" rx="3" fill="#ffffff" fill-opacity="0.72" />
+    <rect x="330" y="228" width="6" height="26" rx="3" fill="#ffffff" fill-opacity="0.72" />
+    <rect x="142" y="248" width="74" height="46" rx="23" fill="#34d399" fill-opacity="0.94" stroke="#ffffff" stroke-opacity="0.88" stroke-width="2.5" />
+    <path d="M 167 271 H 191 M 179 259 V 283" stroke="#064e3b" stroke-width="6" stroke-linecap="round" />
+    <rect x="296" y="248" width="74" height="46" rx="23" fill="#ffffff" fill-opacity="0.94" stroke="#ffffff" stroke-width="2.5" />
+    <path d="M 320 271 H 344 M 334 261 L 344 271 L 334 281" stroke="#0369a1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  </g>
+</svg>
