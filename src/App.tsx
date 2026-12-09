@@ -6,6 +6,7 @@ import {
   Check,
   Cloud,
   CloudOff,
+  Coins,
   Download,
   LayoutDashboard,
   LogIn,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { OverviewView } from './components/OverviewView';
+import { RatesView } from './components/RatesView';
 import { RatesPanelProps } from './components/RatesPanel';
 import { TransactionsView } from './components/TransactionsView';
 import { SchedulesView } from './components/SchedulesView';
@@ -106,7 +108,7 @@ import {
 import { useOnlineStatus } from './utils/usePWAInstall';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
-type TabId = 'overview' | 'transactions' | 'schedules' | 'summary' | 'people';
+type TabId = 'overview' | 'transactions' | 'schedules' | 'summary' | 'rates' | 'people';
 
 const LS_KEYS = {
   people: 'balans_people_v2',
@@ -911,6 +913,7 @@ export default function App() {
     { id: 'transactions', label: 'История', icon: ReceiptText },
     { id: 'schedules', label: 'Возвраты', icon: CalendarClock },
     { id: 'summary', label: 'Итоги', icon: BarChart3 },
+    { id: 'rates', label: 'Курсы', icon: Coins },
     { id: 'people', label: 'Настройки', icon: Settings },
   ];
 
@@ -1237,7 +1240,6 @@ export default function App() {
                   schedules={schedules}
                   baseCurrency={baseCurrency}
                   rates={rates}
-                  ratesPanelProps={ratesPanelProps}
                   onOpenNewTx={handleOpenNewTx}
                   onOpenRemind={(s) => setReminderSummary(s)}
                   onOpenScheduleTab={() => setActiveTab('schedules')}
@@ -1282,6 +1284,8 @@ export default function App() {
                 />
               )}
 
+              {activeTab === 'rates' && <RatesView {...ratesPanelProps} />}
+
               {activeTab === 'people' && (
                 <PeopleCategoriesView
                   people={people}
@@ -1318,7 +1322,7 @@ export default function App() {
           aria-label="Мобильная навигация"
           className="md:hidden fixed bottom-2.5 inset-x-3 z-40 pb-[env(safe-area-inset-bottom)] pointer-events-none"
         >
-          <div className="glass-dock pointer-events-auto rounded-[26px] grid grid-cols-5 p-1 h-14 max-w-md mx-auto">
+          <div className="glass-dock pointer-events-auto rounded-[26px] grid grid-cols-6 p-1 h-14 max-w-md mx-auto">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -1327,7 +1331,7 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium rounded-[20px] transition-colors ${
+                  className={`relative flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-medium rounded-[20px] transition-colors ${
                     active
                       ? 'text-accent font-semibold'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1340,8 +1344,8 @@ export default function App() {
                       className="absolute inset-0 glass-segment-active rounded-[20px]"
                     />
                   )}
-                  <Icon className="relative z-10 w-[18px] h-[18px]" />
-                  <span className="relative z-10 truncate max-w-full px-1">{item.label}</span>
+                  <Icon className="relative z-10 w-[17px] h-[17px]" />
+                  <span className="relative z-10 truncate max-w-full px-0.5">{item.label}</span>
                 </button>
               );
             })}

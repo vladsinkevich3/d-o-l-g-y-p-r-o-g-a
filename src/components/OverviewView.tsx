@@ -16,7 +16,6 @@ import {
   formatDurationRu,
   formatMoney,
 } from '../utils/debtMath';
-import { RatesPanel, RatesPanelProps } from './RatesPanel';
 
 export function OverviewView({
   summaries,
@@ -25,7 +24,6 @@ export function OverviewView({
   schedules,
   baseCurrency,
   rates,
-  ratesPanelProps,
   onOpenNewTx,
   onOpenRemind,
   onOpenScheduleTab,
@@ -37,7 +35,6 @@ export function OverviewView({
   schedules: RepaymentSchedule[];
   baseCurrency: CurrencyCode;
   rates: ExchangeRates;
-  ratesPanelProps: RatesPanelProps;
   onOpenNewTx: (opts?: {
     personId?: string;
     type?: TransactionType;
@@ -525,9 +522,6 @@ export function OverviewView({
           </div>
         </section>
       </div>
-
-      {/* Customizable Exchange Rates & Crypto-to-USD Tables */}
-      <RatesPanel {...ratesPanelProps} />
     </div>
   );
 }
