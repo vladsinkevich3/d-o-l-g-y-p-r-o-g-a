@@ -124,5 +124,5 @@ export function exportLedgerToExcel(params: {
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
-  XLSX.writeFile(wb, `dolgi-balans-${stamp}.xlsx`);
+  XLSX.writeFile(wb, `dolgomer-${stamp}.xlsx`);
 }

@@ -16,12 +16,14 @@ import {
   Plus,
   ReceiptText,
   RefreshCw,
+  Settings,
   Sun,
   Users,
   WifiOff,
 } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { OverviewView } from './components/OverviewView';
+import { RatesPanelProps } from './components/RatesPanel';
 import { TransactionsView } from './components/TransactionsView';
 import { SchedulesView } from './components/SchedulesView';
 import { SummaryAnalyticsView } from './components/SummaryAnalyticsView';
@@ -86,11 +88,14 @@ import {
   roundRate,
 } from './utils/exchangeRates';
 import {
+  clampGlassOpacity,
+  CustomThemeDefinition,
+  DEFAULT_GLASS_OPACITY,
+  getAllThemePalettes,
   getThemeCssVars,
   getThemePalette,
   isValidPaletteId,
   PaletteId,
-  THEME_PALETTES,
 } from './utils/themePalettes';
 import {
   getSeedCategories,
@@ -111,6 +116,8 @@ const LS_KEYS = {
   receipts: 'balans_receipts_v2',
   themeMode: 'balans_theme_mode_v2',
   paletteId: 'balans_palette_v2',
+  customThemes: 'balans_custom_themes_v3',
+  glassOpacity: 'balans_glass_opacity_v3',
   baseCurrency: 'balans_base_currency_v2',
   rates: 'balans_rates_v2',
   extendedFiatRates: 'balans_ext_fiat_rates_v3',
@@ -175,10 +182,17 @@ export default function App() {
       return 'system';
     }
   });
+  const [customThemes, setCustomThemes] = useState<CustomThemeDefinition[]>(() =>
+    readStorage<CustomThemeDefinition[]>(LS_KEYS.customThemes, () => [])
+  );
+  const [glassOpacity, setGlassOpacity] = useState<number>(() =>
+    clampGlassOpacity(readStorage<number>(LS_KEYS.glassOpacity, () => DEFAULT_GLASS_OPACITY))
+  );
   const [paletteId, setPaletteId] = useState<PaletteId>(() => {
     try {
+      const storedCustom = readStorage<CustomThemeDefinition[]>(LS_KEYS.customThemes, () => []);
       const saved = localStorage.getItem(LS_KEYS.paletteId);
-      if (isValidPaletteId(saved)) return saved;
+      if (isValidPaletteId(saved, storedCustom)) return saved;
       return 'ocean';
     } catch {
       return 'ocean';
@@ -190,7 +204,11 @@ export default function App() {
   const isOnline = useOnlineStatus();
 
   const isDark = themeMode === 'dark' || (themeMode === 'system' && systemPrefersDark);
-  const activePalette = useMemo(() => getThemePalette(paletteId), [paletteId]);
+  const allPalettes = useMemo(() => getAllThemePalettes(customThemes), [customThemes]);
+  const activePalette = useMemo(
+    () => getThemePalette(paletteId, customThemes),
+    [paletteId, customThemes]
+  );
 
   const [baseCurrency, setBaseCurrency] = useState<CurrencyCode>(() =>
     sanitizeBaseCurrency(readStorage<string>(LS_KEYS.baseCurrency, () => 'BYN'))
@@ -324,7 +342,7 @@ export default function App() {
       root.classList.remove('dark');
     }
     root.dataset.palette = paletteId;
-    const cssVars = getThemeCssVars(paletteId, isDark);
+    const cssVars = getThemeCssVars(paletteId, isDark, customThemes, glassOpacity);
     for (const [prop, val] of Object.entries(cssVars)) {
       root.style.setProperty(prop, val);
     }
@@ -335,10 +353,12 @@ export default function App() {
     try {
       localStorage.setItem(LS_KEYS.themeMode, themeMode);
       localStorage.setItem(LS_KEYS.paletteId, paletteId);
+      localStorage.setItem(LS_KEYS.customThemes, JSON.stringify(customThemes));
+      localStorage.setItem(LS_KEYS.glassOpacity, JSON.stringify(glassOpacity));
     } catch {
       // ignore
     }
-  }, [isDark, themeMode, paletteId]);
+  }, [isDark, themeMode, paletteId, customThemes, glassOpacity]);
 
   // Close palette popover on outside click / Escape
   useEffect(() => {
@@ -361,6 +381,18 @@ export default function App() {
 
   const cycleThemeMode = () => {
     setThemeMode((prev) => (prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'));
+  };
+
+  const handleAddCustomTheme = (theme: CustomThemeDefinition) => {
+    setCustomThemes((prev) => [...prev, theme]);
+    setPaletteId(theme.id);
+  };
+
+  const handleDeleteCustomTheme = (id: `custom_${string}`) => {
+    setCustomThemes((prev) => prev.filter((item) => item.id !== id));
+    if (paletteId === id) {
+      setPaletteId('ocean');
+    }
   };
 
   // Persist local mode data when signed out
@@ -879,8 +911,35 @@ export default function App() {
     { id: 'transactions', label: 'История', icon: ReceiptText },
     { id: 'schedules', label: 'Возвраты', icon: CalendarClock },
     { id: 'summary', label: 'Итоги', icon: BarChart3 },
-    { id: 'people', label: 'Люди', icon: Users },
+    { id: 'people', label: 'Настройки', icon: Settings },
   ];
+
+  const ratesPanelProps: RatesPanelProps = {
+    baseCurrency,
+    extendedFiatRates,
+    cryptoRates,
+    customFiatRows,
+    customCryptoItems,
+    rateAnchor,
+    rateDirection,
+    autoUpdateRates,
+    ratesUpdatedAt,
+    ratesSource,
+    ratesRefreshing,
+    ratesError,
+    onToggleAutoUpdateRates: setAutoUpdateRates,
+    onRefreshRates: () => handleRefreshRates(false),
+    onChangeRateAnchor: setRateAnchor,
+    onChangeRateDirection: setRateDirection,
+    onEditFiatPairRate: handleEditFiatPairRate,
+    onAddFiatRow: handleAddFiatRow,
+    onRemoveFiatRow: handleRemoveFiatRow,
+    onResetFiatRows: handleResetFiatRows,
+    onUpdateCryptoRate: handleUpdateCryptoRate,
+    onAddCryptoItem: handleAddCryptoItem,
+    onRemoveCryptoItem: handleRemoveCryptoItem,
+    onResetCryptoItems: handleResetCryptoItems,
+  };
 
   const themeButtonLabel =
     themeMode === 'system' ? 'Авто' : themeMode === 'light' ? 'Светлая' : 'Тёмная';
@@ -902,7 +961,7 @@ export default function App() {
                 aria-hidden="true"
                 className="w-6 h-6 rounded-[7px] shadow-xs ring-1 ring-black/10 dark:ring-white/20"
               />
-              <span>Баланс</span>
+              <span>Долгомер</span>
             </button>
 
             <nav
@@ -1074,15 +1133,15 @@ export default function App() {
                           Liquid Glass
                         </span>
                       </div>
-                      <div className="space-y-1">
-                        {THEME_PALETTES.map((p) => {
+                      <div className="space-y-1 max-h-80 overflow-y-auto pr-0.5">
+                        {allPalettes.map((p) => {
                           const selected = p.id === paletteId;
                           return (
                             <button
                               key={p.id}
                               type="button"
                               onClick={() => {
-                                setPaletteId(p.id);
+                                setPaletteId(p.id as PaletteId);
                                 setPaletteMenuOpen(false);
                               }}
                               className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors ${
@@ -1178,6 +1237,7 @@ export default function App() {
                   schedules={schedules}
                   baseCurrency={baseCurrency}
                   rates={rates}
+                  ratesPanelProps={ratesPanelProps}
                   onOpenNewTx={handleOpenNewTx}
                   onOpenRemind={(s) => setReminderSummary(s)}
                   onOpenScheduleTab={() => setActiveTab('schedules')}
@@ -1226,25 +1286,16 @@ export default function App() {
                 <PeopleCategoriesView
                   people={people}
                   categories={categories}
-                  baseCurrency={baseCurrency}
-                  extendedFiatRates={extendedFiatRates}
-                  cryptoRates={cryptoRates}
-                  customFiatRows={customFiatRows}
-                  customCryptoItems={customCryptoItems}
-                  rateAnchor={rateAnchor}
-                  rateDirection={rateDirection}
-                  autoUpdateRates={autoUpdateRates}
-                  ratesUpdatedAt={ratesUpdatedAt}
-                  ratesSource={ratesSource}
-                  ratesRefreshing={ratesRefreshing}
-                  ratesError={ratesError}
                   paletteId={paletteId}
+                  customThemes={customThemes}
+                  glassOpacity={glassOpacity}
                   themeMode={themeMode}
                   isDark={isDark}
                   onSelectPalette={setPaletteId}
+                  onAddCustomTheme={handleAddCustomTheme}
+                  onDeleteCustomTheme={handleDeleteCustomTheme}
+                  onChangeGlassOpacity={(next) => setGlassOpacity(clampGlassOpacity(next))}
                   onSelectThemeMode={setThemeMode}
-                  onToggleAutoUpdateRates={setAutoUpdateRates}
-                  onRefreshRates={() => handleRefreshRates(false)}
                   onAddPersonClick={() => {
                     setEditingPerson(null);
                     setPersonModalOpen(true);
@@ -1256,16 +1307,6 @@ export default function App() {
                   onDeletePerson={handleDeletePerson}
                   onSaveCategory={handleSaveCategory}
                   onDeleteCategory={handleDeleteCategory}
-                  onChangeRateAnchor={setRateAnchor}
-                  onChangeRateDirection={setRateDirection}
-                  onEditFiatPairRate={handleEditFiatPairRate}
-                  onAddFiatRow={handleAddFiatRow}
-                  onRemoveFiatRow={handleRemoveFiatRow}
-                  onResetFiatRows={handleResetFiatRows}
-                  onUpdateCryptoRate={handleUpdateCryptoRate}
-                  onAddCryptoItem={handleAddCryptoItem}
-                  onRemoveCryptoItem={handleRemoveCryptoItem}
-                  onResetCryptoItems={handleResetCryptoItems}
                 />
               )}
             </motion.div>

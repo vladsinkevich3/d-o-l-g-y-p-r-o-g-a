@@ -18,7 +18,18 @@ import {
   parseCryptoUsdFromCurrencyApi,
   parseUsdRatesToBaseUsd,
 } from './exchangeRates';
-import { getThemeCssVars, getThemePalette, isValidPaletteId, THEME_PALETTES } from './themePalettes';
+import {
+  buildCustomThemePalette,
+  clampGlassOpacity,
+  getAllThemePalettes,
+  getGlassSurfaceCssVars,
+  getThemeCssVars,
+  getThemePalette,
+  isValidPaletteId,
+  MAX_GLASS_OPACITY,
+  MIN_GLASS_OPACITY,
+  THEME_PALETTES,
+} from './themePalettes';
 import { getSeedPeople, getSeedTransactions } from './seedData';
 import { Category, DebtTransaction, Person } from '../types/debt';
 
@@ -346,9 +357,10 @@ test('Fiat pair direction toggle and crypto-to-USD parsing work accurately', () 
   assert.ok(Math.abs(crypto.TON - 1 / 0.18) < 0.01);
 });
 
-test('THEME_PALETTES provides valid light and dark Liquid Glass CSS variables with safe fallback', () => {
-  assert.ok(THEME_PALETTES.length >= 6);
+test('THEME_PALETTES provides >=12 themes, custom theme builder, and glass opacity scaling', () => {
+  assert.ok(THEME_PALETTES.length >= 12);
   assert.equal(isValidPaletteId('violet'), true);
+  assert.equal(isValidPaletteId('frost'), true);
   assert.equal(isValidPaletteId('unknown'), false);
   assert.equal(getThemePalette('unknown').id, 'ocean');
 
@@ -360,5 +372,23 @@ test('THEME_PALETTES provides valid light and dark Liquid Glass CSS variables wi
     assert.ok(lightVars['--app-ambient-1'].includes('rgba'));
     assert.ok(darkVars['--app-ambient-1'].includes('rgba'));
   }
+
+  const customTheme = {
+    id: 'custom_mint_test' as const,
+    name: 'Мята',
+    accentHex: '#10B981',
+    ambientHex: '#38BDF8',
+  };
+  const built = buildCustomThemePalette(customTheme);
+  assert.equal(built.name, 'Мята');
+  assert.equal(built.isCustom, true);
+  assert.equal(isValidPaletteId('custom_mint_test', [customTheme]), true);
+  assert.equal(getAllThemePalettes([customTheme]).length, THEME_PALETTES.length + 1);
+
+  const customVars = getThemeCssVars('custom_mint_test', false, [customTheme], 0.25);
+  assert.equal(customVars['--lg-surface'], 'rgba(255, 255, 255, 0.25)');
+  assert.equal(clampGlassOpacity(0.05), MIN_GLASS_OPACITY);
+  assert.equal(clampGlassOpacity(0.99), MAX_GLASS_OPACITY);
+  assert.ok(getGlassSurfaceCssVars(0.3, true)['--lg-surface'].includes('0.30'));
 });
 
