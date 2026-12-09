@@ -7,7 +7,7 @@ import {
   PersonBalanceSummary,
   RepaymentSchedule,
 } from '../types/debt';
-import { formatMoney, generateSafeId } from '../utils/debtMath';
+import { formatDateRu, formatMoney, generateSafeId } from '../utils/debtMath';
 
 export function SchedulesView({
   schedules,
@@ -102,7 +102,7 @@ export function SchedulesView({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
         <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
           График возврата долгов
@@ -115,7 +115,7 @@ export function SchedulesView({
       {/* Add scheduled repayment form */}
       <form
         onSubmit={handleSubmit}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-4"
       >
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
           Запланировать возврат
@@ -129,7 +129,7 @@ export function SchedulesView({
               id="sched-person"
               value={personId || people[0]?.id || ''}
               onChange={(e) => setPersonId(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             >
               {people.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -145,13 +145,14 @@ export function SchedulesView({
             <input
               id="sched-amount"
               type="number"
+              inputMode="decimal"
               step="0.01"
               min="0.01"
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="50.00"
-              className="w-full px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
           </div>
           <div>
@@ -162,7 +163,7 @@ export function SchedulesView({
               id="sched-currency"
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="w-full px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             >
               {CURRENCIES.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -181,7 +182,7 @@ export function SchedulesView({
               required
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
           </div>
           <div>
@@ -194,7 +195,7 @@ export function SchedulesView({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Например, с зарплаты"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
           </div>
         </div>
@@ -203,7 +204,7 @@ export function SchedulesView({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90"
+            className="min-h-[44px] sm:min-h-0 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90"
           >
             <Plus className="w-4 h-4" />
             <span>Добавить в график</span>
@@ -213,7 +214,7 @@ export function SchedulesView({
 
       {/* Pending list */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Ожидаемые возвраты ({pending.length})
           </h2>
@@ -232,24 +233,29 @@ export function SchedulesView({
               return (
                 <div
                   key={sc.id}
-                  className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
-                        {person?.name ?? '—'}
-                      </span>
-                      <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
-                        ·
-                      </span>
-                      <span
-                        className={`text-xs font-mono-num ${
-                          overdue
-                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                            : 'text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        {sc.dueDate} {overdue ? '(просрочено)' : ''}
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          {person?.name ?? '—'}
+                        </span>
+                        <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+                          ·
+                        </span>
+                        <span
+                          className={`text-xs font-mono-num ${
+                            overdue
+                              ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {formatDateRu(sc.dueDate)} {overdue ? '(просрочено)' : ''}
+                        </span>
+                      </div>
+                      <span className="sm:hidden text-sm font-semibold font-mono-num text-slate-900 dark:text-slate-100 shrink-0">
+                        {formatMoney(sc.amount, sc.currency)}
                       </span>
                     </div>
                     {sc.note && (
@@ -257,15 +263,15 @@ export function SchedulesView({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <span className="text-sm font-semibold font-mono-num text-slate-900 dark:text-slate-100 mr-2">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <span className="hidden sm:inline text-sm font-semibold font-mono-num text-slate-900 dark:text-slate-100 mr-2">
                       {formatMoney(sc.amount, sc.currency)}
                     </span>
                     {summary && (
                       <button
                         type="button"
                         onClick={() => onOpenRemind(summary)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800"
+                        className="min-h-[44px] sm:min-h-0 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800"
                       >
                         <Bell className="w-3.5 h-3.5" />
                         <span>Напомнить</span>
@@ -274,7 +280,7 @@ export function SchedulesView({
                     <button
                       type="button"
                       onClick={() => onCompleteSchedule(sc)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors"
+                      className="min-h-[44px] sm:min-h-0 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Отметить возврат</span>
@@ -283,7 +289,7 @@ export function SchedulesView({
                       type="button"
                       onClick={() => onDeleteSchedule(sc)}
                       aria-label={`Удалить плановый возврат ${person?.name ?? ''}`}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

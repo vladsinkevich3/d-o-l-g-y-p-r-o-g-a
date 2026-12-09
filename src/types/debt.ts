@@ -88,6 +88,8 @@ export interface PersonBalanceSummary {
   overallDirection: 'owed_to_me' | 'i_owe' | 'settled';
   transactionCount: number;
   lastActivityDate: string;
+  debtSinceDate: string | null;
+  debtDays: number;
 }
 
 export interface PeriodPersonCurrencyRow {

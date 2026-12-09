@@ -27,6 +27,33 @@ export function roundCents(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+export function computeBulkSplit(params: {
+  amount: number;
+  selectedCount: number;
+  splitMode: 'each' | 'divide';
+  includeMe: boolean;
+}): { perPerson: number; totalForOthers: number; divisor: number } {
+  const { amount, selectedCount, splitMode, includeMe } = params;
+  if (!Number.isFinite(amount) || amount <= 0 || selectedCount <= 0) {
+    return { perPerson: 0, totalForOthers: 0, divisor: 0 };
+  }
+  if (splitMode === 'each') {
+    const perPerson = roundCents(amount);
+    return {
+      perPerson,
+      totalForOthers: roundCents(perPerson * selectedCount),
+      divisor: selectedCount,
+    };
+  }
+  const divisor = includeMe ? selectedCount + 1 : selectedCount;
+  const perPerson = roundCents(amount / divisor);
+  return {
+    perPerson,
+    totalForOthers: roundCents(perPerson * selectedCount),
+    divisor,
+  };
+}
+
 export function convertCurrency(
   amount: number,
   from: CurrencyCode,
@@ -78,11 +105,86 @@ export function formatMoneyFixed2(amount: number, currency: CurrencyCode): strin
   return `${formatted} ${currency}`;
 }
 
+export function computeDebtDuration(
+  personTxs: DebtTransaction[],
+  baseCurrency: CurrencyCode,
+  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD,
+  referenceDateISO: string = new Date().toISOString().slice(0, 10)
+): { debtSinceDate: string | null; debtDays: number } {
+  if (personTxs.length === 0) return { debtSinceDate: null, debtDays: 0 };
+
+  // Sort chronologically; on same date, process debts before repayments so same-day settlements clear cleanly
+  const sorted = personTxs.slice().sort((a, b) => {
+    const cmp = a.date.localeCompare(b.date);
+    if (cmp !== 0) return cmp;
+    const order = (t: DebtTransaction['type']) =>
+      t === 'lent' || t === 'i_borrowed' ? 0 : 1;
+    return order(a.type) - order(b.type);
+  });
+
+  let runningBase = 0;
+  let owedToMeSince: string | null = null;
+  let iOweSince: string | null = null;
+
+  for (const tx of sorted) {
+    const delta = convertCurrency(
+      getTransactionSignedDelta(tx.type, tx.amount),
+      tx.currency,
+      baseCurrency,
+      rates
+    );
+    const prev = runningBase;
+    runningBase = roundCents(runningBase + delta);
+
+    if (runningBase > 0) {
+      if (prev <= 0 || !owedToMeSince) {
+        owedToMeSince = tx.date;
+      }
+      iOweSince = null;
+    } else if (runningBase < 0) {
+      if (prev >= 0 || !iOweSince) {
+        iOweSince = tx.date;
+      }
+      owedToMeSince = null;
+    } else {
+      owedToMeSince = null;
+      iOweSince = null;
+    }
+  }
+
+  const sinceDate = runningBase > 0 ? owedToMeSince : runningBase < 0 ? iOweSince : null;
+  if (!sinceDate) return { debtSinceDate: null, debtDays: 0 };
+
+  const startMs = Date.parse(`${sinceDate}T00:00:00Z`);
+  const refMs = Date.parse(`${referenceDateISO}T00:00:00Z`);
+  if (!Number.isFinite(startMs) || !Number.isFinite(refMs)) {
+    return { debtSinceDate: sinceDate, debtDays: 0 };
+  }
+  const diffDays = Math.max(0, Math.floor((refMs - startMs) / 86400000));
+  return { debtSinceDate: sinceDate, debtDays: diffDays };
+}
+
+export function formatDurationRu(days: number): string {
+  if (days <= 0) return 'сегодня';
+  if (days < 30) return `${days} дн.`;
+  const months = Math.floor(days / 30);
+  const rem = days % 30;
+  if (rem === 0) return `${months} мес.`;
+  return `${months} мес. ${rem} дн.`;
+}
+
+export function formatDateRu(isoDate: string): string {
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}.${parts[1]}.${parts[0]}`;
+}
+
 export function computePersonBalances(
   people: Person[],
   transactions: DebtTransaction[],
   baseCurrency: CurrencyCode,
-  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD
+  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD,
+  referenceDateISO: string = new Date().toISOString().slice(0, 10)
 ): PersonBalanceSummary[] {
   return people.map((person) => {
     const personTxs = transactions.filter((t) => t.personId === person.id);
@@ -118,6 +220,13 @@ export function computePersonBalances(
 
     byCurrency.sort((a, b) => b.absAmount - a.absAmount);
 
+    const { debtSinceDate, debtDays } = computeDebtDuration(
+      personTxs,
+      baseCurrency,
+      rates,
+      referenceDateISO
+    );
+
     return {
       person,
       byCurrency,
@@ -125,6 +234,8 @@ export function computePersonBalances(
       overallDirection: getDirection(totalInBase),
       transactionCount: personTxs.length,
       lastActivityDate,
+      debtSinceDate,
+      debtDays,
     };
   });
 }

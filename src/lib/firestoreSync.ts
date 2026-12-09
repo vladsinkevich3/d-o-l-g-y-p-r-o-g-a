@@ -152,7 +152,7 @@ export function subscribeUserCollections(
   );
 
   const unsubTransactions = onSnapshot(
-    query(collection(db, `users/${uid}/transactions`), where('ownerId', '==', uid), limit(500)),
+    query(collection(db, `users/${uid}/transactions`), where('ownerId', '==', uid), limit(1000)),
     (snap) => {
       callbacks.onTransactions(
         snap.docs.map((d) => {
@@ -360,6 +360,66 @@ export async function cloudSaveTransaction(
   }
 }
 
+export async function cloudSaveBulkTransactions(
+  uid: string,
+  txs: DebtTransaction[],
+  receipt?: ReceiptRecord | null
+): Promise<void> {
+  const path = `users/${uid}/transactions`;
+  try {
+    const ops: ((batch: ReturnType<typeof writeBatch>) => void)[] = [];
+    for (let i = 0; i < txs.length; i++) {
+      const tx = txs[i];
+      const id = sanitizeId(tx.id);
+      const txRef = doc(db, 'users', uid, 'transactions', id);
+      const recId = i === 0 && receipt ? sanitizeId(receipt.id) : '';
+      ops.push((batch) => {
+        batch.set(txRef, {
+          id,
+          ownerId: uid,
+          personId: sanitizeId(tx.personId),
+          categoryId: sanitizeId(tx.categoryId),
+          type: tx.type,
+          amount: Math.max(0.01, Math.min(1000000000, Number(tx.amount))),
+          currency: tx.currency,
+          date: sanitizeStr(tx.date, 10),
+          dueDate: sanitizeStr(tx.dueDate, 10),
+          note: sanitizeStr(tx.note, 400),
+          receiptId: recId,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+    }
+
+    if (receipt && txs.length > 0) {
+      const recId = sanitizeId(receipt.id);
+      const recRef = doc(db, 'users', uid, 'receipts', recId);
+      const firstTxId = sanitizeId(txs[0].id);
+      ops.push((batch) => {
+        batch.set(recRef, {
+          id: recId,
+          ownerId: uid,
+          txId: firstTxId,
+          dataUrl: receipt.dataUrl.slice(0, 300000),
+          fileName: sanitizeStr(receipt.fileName || 'receipt.jpg', 120) || 'receipt.jpg',
+          createdAt: serverTimestamp(),
+        });
+      });
+    }
+
+    for (let start = 0; start < ops.length; start += 400) {
+      const batch = writeBatch(db);
+      for (const op of ops.slice(start, start + 400)) {
+        op(batch);
+      }
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
 export async function cloudDeleteTransaction(
   uid: string,
   txId: string,
@@ -505,83 +565,99 @@ export async function cloudImportLocalState(
 ): Promise<void> {
   const path = `users/${uid}`;
   try {
-    const batch = writeBatch(db);
+    const ops: ((batch: ReturnType<typeof writeBatch>) => void)[] = [];
 
     for (const c of payload.categories) {
       const id = sanitizeId(c.id);
-      batch.set(doc(db, 'users', uid, 'categories', id), {
-        id,
-        ownerId: uid,
-        name: sanitizeStr(c.name, 50) || 'Категория',
-        color: sanitizeColor(c.color),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      ops.push((batch) =>
+        batch.set(doc(db, 'users', uid, 'categories', id), {
+          id,
+          ownerId: uid,
+          name: sanitizeStr(c.name, 50) || 'Категория',
+          color: sanitizeColor(c.color),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+      );
     }
 
     for (const p of payload.people) {
       const id = sanitizeId(p.id);
-      batch.set(doc(db, 'users', uid, 'people', id), {
-        id,
-        ownerId: uid,
-        name: sanitizeStr(p.name, 80) || 'Контакт',
-        telegram: sanitizeStr(p.telegram, 64),
-        phone: sanitizeStr(p.phone, 32),
-        note: sanitizeStr(p.note, 300),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      ops.push((batch) =>
+        batch.set(doc(db, 'users', uid, 'people', id), {
+          id,
+          ownerId: uid,
+          name: sanitizeStr(p.name, 80) || 'Контакт',
+          telegram: sanitizeStr(p.telegram, 64),
+          phone: sanitizeStr(p.phone, 32),
+          note: sanitizeStr(p.note, 300),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+      );
     }
 
     for (const tx of payload.transactions) {
       const id = sanitizeId(tx.id);
-      batch.set(doc(db, 'users', uid, 'transactions', id), {
-        id,
-        ownerId: uid,
-        personId: sanitizeId(tx.personId),
-        categoryId: sanitizeId(tx.categoryId),
-        type: tx.type,
-        amount: Math.max(0.01, Math.min(1000000000, Number(tx.amount))),
-        currency: tx.currency,
-        date: sanitizeStr(tx.date, 10),
-        dueDate: sanitizeStr(tx.dueDate, 10),
-        note: sanitizeStr(tx.note, 400),
-        receiptId: tx.receiptId ? sanitizeId(tx.receiptId) : '',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      ops.push((batch) =>
+        batch.set(doc(db, 'users', uid, 'transactions', id), {
+          id,
+          ownerId: uid,
+          personId: sanitizeId(tx.personId),
+          categoryId: sanitizeId(tx.categoryId),
+          type: tx.type,
+          amount: Math.max(0.01, Math.min(1000000000, Number(tx.amount))),
+          currency: tx.currency,
+          date: sanitizeStr(tx.date, 10),
+          dueDate: sanitizeStr(tx.dueDate, 10),
+          note: sanitizeStr(tx.note, 400),
+          receiptId: tx.receiptId ? sanitizeId(tx.receiptId) : '',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+      );
     }
 
     for (const sc of payload.schedules) {
       const id = sanitizeId(sc.id);
-      batch.set(doc(db, 'users', uid, 'schedules', id), {
-        id,
-        ownerId: uid,
-        personId: sanitizeId(sc.personId),
-        amount: Math.max(0.01, Math.min(1000000000, Number(sc.amount))),
-        currency: sc.currency,
-        dueDate: sanitizeStr(sc.dueDate, 10),
-        status: sc.status,
-        note: sanitizeStr(sc.note, 300),
-        linkedTxId: sc.linkedTxId ? sanitizeId(sc.linkedTxId) : '',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      ops.push((batch) =>
+        batch.set(doc(db, 'users', uid, 'schedules', id), {
+          id,
+          ownerId: uid,
+          personId: sanitizeId(sc.personId),
+          amount: Math.max(0.01, Math.min(1000000000, Number(sc.amount))),
+          currency: sc.currency,
+          dueDate: sanitizeStr(sc.dueDate, 10),
+          status: sc.status,
+          note: sanitizeStr(sc.note, 300),
+          linkedTxId: sc.linkedTxId ? sanitizeId(sc.linkedTxId) : '',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+      );
     }
 
     for (const rec of Object.values(payload.receipts)) {
       const id = sanitizeId(rec.id);
-      batch.set(doc(db, 'users', uid, 'receipts', id), {
-        id,
-        ownerId: uid,
-        txId: sanitizeId(rec.txId),
-        dataUrl: rec.dataUrl.slice(0, 300000),
-        fileName: sanitizeStr(rec.fileName || 'receipt.jpg', 120) || 'receipt.jpg',
-        createdAt: serverTimestamp(),
-      });
+      ops.push((batch) =>
+        batch.set(doc(db, 'users', uid, 'receipts', id), {
+          id,
+          ownerId: uid,
+          txId: sanitizeId(rec.txId),
+          dataUrl: rec.dataUrl.slice(0, 300000),
+          fileName: sanitizeStr(rec.fileName || 'receipt.jpg', 120) || 'receipt.jpg',
+          createdAt: serverTimestamp(),
+        })
+      );
     }
 
-    await batch.commit();
+    for (let start = 0; start < ops.length; start += 400) {
+      const batch = writeBatch(db);
+      for (const op of ops.slice(start, start + 400)) {
+        op(batch);
+      }
+      await batch.commit();
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

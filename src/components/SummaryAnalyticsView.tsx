@@ -14,6 +14,8 @@ import {
   computeCategoryStats,
   computePeopleStats,
   computePeriodSummary,
+  formatDateRu,
+  formatDurationRu,
   formatMoney,
 } from '../utils/debtMath';
 import { exportLedgerToExcel } from '../utils/excelExport';
@@ -147,8 +149,13 @@ export function SummaryAnalyticsView({
     return m;
   }, [summaries]);
 
+  const summaryMap = useMemo(
+    () => new Map(summaries.map((s) => [s.person.id, s])),
+    [summaries]
+  );
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
@@ -162,7 +169,7 @@ export function SummaryAnalyticsView({
         <button
           type="button"
           onClick={handleExport}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 self-start sm:self-auto whitespace-nowrap"
+          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 self-start sm:self-auto whitespace-nowrap"
         >
           <Download className="w-4 h-4" />
           <span>Экспорт в Excel (.xlsx)</span>
@@ -186,7 +193,7 @@ export function SummaryAnalyticsView({
               key={p.id}
               type="button"
               onClick={() => handlePresetChange(p.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 preset === p.id
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -206,7 +213,7 @@ export function SummaryAnalyticsView({
               setPreset('custom');
               setStartDate(e.target.value);
             }}
-            className="px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
           />
           <span className="text-xs text-slate-400">—</span>
           <input
@@ -217,13 +224,13 @@ export function SummaryAnalyticsView({
               setPreset('custom');
               setEndDate(e.target.value);
             }}
-            className="px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
           />
           <select
             aria-label="Валюта отчёта"
             value={currencyFilter}
             onChange={(e) => setCurrencyFilter(e.target.value as CurrencyCode | 'ALL')}
-            className="px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
           >
             <option value="ALL">Все валюты</option>
             {CURRENCIES.map((c) => (
@@ -235,9 +242,9 @@ export function SummaryAnalyticsView({
         </div>
       </div>
 
-      {/* Period Summary Table */}
+      {/* Period Summary List (Mobile Cards) + Table (Desktop) */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Итоги расчётов · {periodLabel}
           </h2>
@@ -251,63 +258,143 @@ export function SummaryAnalyticsView({
             За выбранный период транзакций не найдено.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
-                  <th className="py-3 px-4">Человек</th>
-                  <th className="py-3 px-4">Валюта</th>
-                  <th className="py-3 px-4 text-right">Взял у меня</th>
-                  <th className="py-3 px-4 text-right">Отдал мне</th>
-                  <th className="py-3 px-4 text-right">За период</th>
-                  <th className="py-3 px-4 text-right">Текущий общий баланс</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-                {periodRows.map((row) => (
-                  <tr
-                    key={`${row.person.id}_${row.currency}`}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
-                  >
-                    <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                      {row.person.name}
-                    </td>
-                    <td className="py-3 px-4 font-mono-num text-xs text-slate-500 dark:text-slate-400">
-                      {row.currency}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono-num text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                      {formatMoney(row.takenByPerson, row.currency)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono-num text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                      {formatMoney(row.returnedByPerson, row.currency)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono-num text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {row.periodNet > 0
-                        ? `+${formatMoney(row.periodNet, row.currency)}`
-                        : row.periodNet < 0
-                          ? `−${formatMoney(Math.abs(row.periodNet), row.currency)}`
-                          : formatMoney(0, row.currency)}
-                    </td>
-                    <td
-                      className={`py-3 px-4 text-right font-mono-num font-semibold whitespace-nowrap ${
-                        row.currentOverallNet > 0
-                          ? 'text-emerald-700 dark:text-emerald-400'
+          <>
+            {/* Mobile Cards */}
+            <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+              {periodRows.map((row) => {
+                const personSummary = summaryMap.get(row.person.id);
+                const durationLabel =
+                  personSummary?.debtSinceDate && row.currentOverallNet !== 0
+                    ? `${formatDurationRu(personSummary.debtDays)} · с ${formatDateRu(personSummary.debtSinceDate)}`
+                    : '';
+
+                return (
+                  <div key={`${row.person.id}_${row.currency}`} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {row.person.name}
+                        </div>
+                        {durationLabel && (
+                          <div className="text-xs font-mono-num text-slate-500 dark:text-slate-400 mt-0.5">
+                            Срок: {durationLabel}
+                          </div>
+                        )}
+                      </div>
+                      <div
+                        className={`text-sm font-semibold font-mono-num text-right ${
+                          row.currentOverallNet > 0
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : row.currentOverallNet < 0
+                              ? 'text-amber-700 dark:text-amber-400'
+                              : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {row.currentOverallNet > 0
+                          ? `Мне должен ${formatMoney(row.currentOverallNet, row.currency)}`
                           : row.currentOverallNet < 0
-                            ? 'text-amber-700 dark:text-amber-400'
-                            : 'text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      {row.currentOverallNet > 0
-                        ? `Мне должен ${formatMoney(row.currentOverallNet, row.currency)}`
-                        : row.currentOverallNet < 0
-                          ? `Я должен ${formatMoney(Math.abs(row.currentOverallNet), row.currency)}`
-                          : 'В расчёте'}
-                    </td>
+                            ? `Я должен ${formatMoney(Math.abs(row.currentOverallNet), row.currency)}`
+                            : 'В расчёте'}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
+                      <div>
+                        <div className="text-slate-400 dark:text-slate-500">Взял</div>
+                        <div className="font-mono-num font-medium text-slate-900 dark:text-slate-100 mt-0.5">
+                          {formatMoney(row.takenByPerson, row.currency)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400 dark:text-slate-500">Отдал</div>
+                        <div className="font-mono-num font-medium text-emerald-700 dark:text-emerald-400 mt-0.5">
+                          {formatMoney(row.returnedByPerson, row.currency)}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-slate-400 dark:text-slate-500">За период</div>
+                        <div className="font-mono-num font-medium text-slate-700 dark:text-slate-300 mt-0.5">
+                          {row.periodNet > 0
+                            ? `+${formatMoney(row.periodNet, row.currency)}`
+                            : row.periodNet < 0
+                              ? `−${formatMoney(Math.abs(row.periodNet), row.currency)}`
+                              : formatMoney(0, row.currency)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <th className="py-3 px-4">Человек</th>
+                    <th className="py-3 px-4">Время долга</th>
+                    <th className="py-3 px-4">Валюта</th>
+                    <th className="py-3 px-4 text-right">Взял у меня</th>
+                    <th className="py-3 px-4 text-right">Отдал мне</th>
+                    <th className="py-3 px-4 text-right">За период</th>
+                    <th className="py-3 px-4 text-right">Текущий общий баланс</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                  {periodRows.map((row) => {
+                    const personSummary = summaryMap.get(row.person.id);
+                    return (
+                      <tr
+                        key={`${row.person.id}_${row.currency}`}
+                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                      >
+                        <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                          {row.person.name}
+                        </td>
+                        <td className="py-3 px-4 font-mono-num text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                          {personSummary?.debtSinceDate && row.currentOverallNet !== 0
+                            ? `${formatDurationRu(personSummary.debtDays)} · с ${formatDateRu(personSummary.debtSinceDate)}`
+                            : '—'}
+                        </td>
+                        <td className="py-3 px-4 font-mono-num text-xs text-slate-500 dark:text-slate-400">
+                          {row.currency}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono-num text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                          {formatMoney(row.takenByPerson, row.currency)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono-num text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                          {formatMoney(row.returnedByPerson, row.currency)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono-num text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {row.periodNet > 0
+                            ? `+${formatMoney(row.periodNet, row.currency)}`
+                            : row.periodNet < 0
+                              ? `−${formatMoney(Math.abs(row.periodNet), row.currency)}`
+                              : formatMoney(0, row.currency)}
+                        </td>
+                        <td
+                          className={`py-3 px-4 text-right font-mono-num font-semibold whitespace-nowrap ${
+                            row.currentOverallNet > 0
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : row.currentOverallNet < 0
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {row.currentOverallNet > 0
+                            ? `Мне должен ${formatMoney(row.currentOverallNet, row.currency)}`
+                            : row.currentOverallNet < 0
+                              ? `Я должен ${formatMoney(Math.abs(row.currentOverallNet), row.currency)}`
+                              : 'В расчёте'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 

@@ -52,6 +52,8 @@ export function exportLedgerToExcel(params: {
         Валюта: '—',
         Направление: 'В расчёте',
         Сумма: 0,
+        'Должен с': '—',
+        'Дней долга': 0,
       });
     } else {
       for (const b of s.byCurrency) {
@@ -62,6 +64,8 @@ export function exportLedgerToExcel(params: {
           Валюта: b.currency,
           Направление: b.direction === 'owed_to_me' ? 'Мне должен' : 'Я должен',
           Сумма: b.absAmount,
+          'Должен с': s.debtSinceDate || '—',
+          'Дней долга': s.debtDays,
         });
       }
     }

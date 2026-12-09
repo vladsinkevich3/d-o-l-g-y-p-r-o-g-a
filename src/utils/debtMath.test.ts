@@ -3,12 +3,17 @@ import assert from 'node:assert/strict';
 import {
   buildReminderMessage,
   buildTelegramReminderUrl,
+  computeBulkSplit,
   computeCategoryStats,
+  computeDebtDuration,
   computePeriodSummary,
   computePersonBalances,
   computeTotalsByDirection,
+  formatDurationRu,
   roundCents,
 } from './debtMath';
+import { parseUsdRatesToBaseUsd } from './exchangeRates';
+import { getSeedPeople, getSeedTransactions } from './seedData';
 import { Category, DebtTransaction, Person } from '../types/debt';
 
 const samplePeople: Person[] = [
@@ -189,3 +194,123 @@ test('Telegram deep link strips @ and URL-encodes reminder message', () => {
   assert.ok(url.startsWith('https://t.me/alex_gromov?text='));
   assert.equal(roundCents(0.1 + 0.2), 0.3);
 });
+
+test('Imported PDF spreadsheet reconciles exact balances for every person', () => {
+  const people = getSeedPeople();
+  const txs = getSeedTransactions();
+  const balances = computePersonBalances(people, txs, 'BYN', undefined, '2026-12-09');
+  const byName = new Map(balances.map((b) => [b.person.name, b]));
+
+  assert.equal(byName.get('Коля')!.totalInBase, 108.15);
+  assert.equal(byName.get('Дима')!.totalInBase, 2.9);
+  assert.equal(byName.get('Максим')!.totalInBase, 12.69);
+  assert.equal(byName.get('Илья')!.totalInBase, 16.52);
+  assert.equal(byName.get('Женя')!.totalInBase, 1.51);
+  assert.equal(byName.get('Володя')!.totalInBase, 8.48);
+  assert.equal(byName.get('Мирослав')!.totalInBase, 20.14);
+  assert.equal(byName.get('Полина')!.totalInBase, 0);
+  assert.equal(byName.get('Лера')!.totalInBase, 8.52);
+  assert.equal(byName.get('Даша')!.totalInBase, -0.03);
+
+  // Kolya has owed continuously since 31.05.2026 -> 192 days as of 2026-12-09
+  assert.equal(byName.get('Коля')!.debtSinceDate, '2026-05-31');
+  assert.equal(byName.get('Коля')!.debtDays, 192);
+  assert.equal(byName.get('Полина')!.debtSinceDate, null);
+  assert.equal(byName.get('Полина')!.debtDays, 0);
+});
+
+test('Debt duration resets when balance hits zero and restarts on next unpaid debt', () => {
+  const txs: DebtTransaction[] = [
+    {
+      id: 't1',
+      personId: 'p1',
+      categoryId: 'c1',
+      type: 'lent',
+      amount: 10,
+      currency: 'BYN',
+      date: '2026-10-01',
+      dueDate: '',
+      note: '',
+      receiptId: '',
+    },
+    {
+      id: 't2',
+      personId: 'p1',
+      categoryId: 'c1',
+      type: 'returned_to_me',
+      amount: 10,
+      currency: 'BYN',
+      date: '2026-10-05',
+      dueDate: '',
+      note: '',
+      receiptId: '',
+    },
+    {
+      id: 't3',
+      personId: 'p1',
+      categoryId: 'c1',
+      type: 'lent',
+      amount: 5,
+      currency: 'BYN',
+      date: '2026-12-01',
+      dueDate: '',
+      note: '',
+      receiptId: '',
+    },
+  ];
+  const res = computeDebtDuration(txs, 'BYN', undefined, '2026-12-09');
+  assert.equal(res.debtSinceDate, '2026-12-01');
+  assert.equal(res.debtDays, 8);
+  assert.equal(formatDurationRu(8), '8 дн.');
+  assert.equal(formatDurationRu(192), '6 мес. 12 дн.');
+});
+
+test('computeBulkSplit splits 12 BYN across 4 people (me + 3 selected) into 3 BYN per person', () => {
+  const withMe = computeBulkSplit({
+    amount: 12,
+    selectedCount: 3,
+    splitMode: 'divide',
+    includeMe: true,
+  });
+  assert.equal(withMe.divisor, 4);
+  assert.equal(withMe.perPerson, 3);
+  assert.equal(withMe.totalForOthers, 9);
+
+  const withoutMe = computeBulkSplit({
+    amount: 12,
+    selectedCount: 3,
+    splitMode: 'divide',
+    includeMe: false,
+  });
+  assert.equal(withoutMe.divisor, 3);
+  assert.equal(withoutMe.perPerson, 4);
+  assert.equal(withoutMe.totalForOthers, 12);
+
+  const eachMode = computeBulkSplit({
+    amount: 2.5,
+    selectedCount: 3,
+    splitMode: 'each',
+    includeMe: true,
+  });
+  assert.equal(eachMode.perPerson, 2.5);
+  assert.equal(eachMode.totalForOthers, 7.5);
+});
+
+test('parseUsdRatesToBaseUsd inverts USD-quoted rates to 1-unit-in-USD accurately', () => {
+  const parsed = parseUsdRatesToBaseUsd({
+    USD: 1,
+    EUR: 0.9259259,
+    BYN: 3.25,
+    RUB: 100,
+    PLN: 4,
+    UAH: 40,
+  });
+  assert.ok(parsed);
+  assert.equal(parsed.USD, 1);
+  assert.equal(parsed.RUB, 0.01);
+  assert.equal(parsed.PLN, 0.25);
+  assert.equal(parsed.UAH, 0.025);
+  assert.ok(Math.abs(parsed.BYN - 1 / 3.25) < 0.0001);
+});
+
+

@@ -1,6 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
-import { Cloud, CloudOff, Download, LogIn, LogOut, Moon, Plus, Sun } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarClock,
+  Cloud,
+  CloudOff,
+  Download,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Monitor,
+  Moon,
+  Plus,
+  ReceiptText,
+  Sun,
+  Users,
+} from 'lucide-react';
 import { OverviewView } from './components/OverviewView';
 import { TransactionsView } from './components/TransactionsView';
 import { SchedulesView } from './components/SchedulesView';
@@ -22,6 +37,7 @@ import {
   cloudDeleteTransaction,
   cloudFetchReceipt,
   cloudImportLocalState,
+  cloudSaveBulkTransactions,
   cloudSaveSchedule,
   cloudSaveTransaction,
   cloudUpsertCategory,
@@ -49,6 +65,7 @@ import {
   generateSafeId,
 } from './utils/debtMath';
 import { exportLedgerToExcel } from './utils/excelExport';
+import { fetchLatestExchangeRates } from './utils/exchangeRates';
 import {
   getSeedCategories,
   getSeedPeople,
@@ -57,16 +74,20 @@ import {
 } from './utils/seedData';
 
 type TabId = 'overview' | 'transactions' | 'schedules' | 'summary' | 'people';
+type ThemeMode = 'system' | 'light' | 'dark';
 
 const LS_KEYS = {
-  people: 'balans_people_v1',
-  categories: 'balans_categories_v1',
-  transactions: 'balans_transactions_v1',
-  schedules: 'balans_schedules_v1',
-  receipts: 'balans_receipts_v1',
-  theme: 'balans_theme_v1',
-  baseCurrency: 'balans_base_currency_v1',
-  rates: 'balans_rates_v1',
+  people: 'balans_people_v2',
+  categories: 'balans_categories_v2',
+  transactions: 'balans_transactions_v2',
+  schedules: 'balans_schedules_v2',
+  receipts: 'balans_receipts_v2',
+  themeMode: 'balans_theme_mode_v2',
+  baseCurrency: 'balans_base_currency_v2',
+  rates: 'balans_rates_v2',
+  autoUpdateRates: 'balans_auto_rates_v2',
+  ratesUpdatedAt: 'balans_rates_updated_at_v2',
+  ratesSource: 'balans_rates_source_v2',
 };
 
 function readStorage<T>(key: string, fallback: () => T): T {
@@ -79,17 +100,25 @@ function readStorage<T>(key: string, fallback: () => T): T {
   }
 }
 
+function getSystemDark(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     try {
-      const saved = localStorage.getItem(LS_KEYS.theme);
-      if (saved) return saved === 'dark';
-      return false;
+      const saved = localStorage.getItem(LS_KEYS.themeMode);
+      if (saved === 'system' || saved === 'light' || saved === 'dark') return saved;
+      return 'system';
     } catch {
-      return false;
+      return 'system';
     }
   });
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemDark);
+
+  const isDark = themeMode === 'dark' || (themeMode === 'system' && systemPrefersDark);
 
   const [baseCurrency, setBaseCurrency] = useState<CurrencyCode>(() =>
     readStorage<CurrencyCode>(LS_KEYS.baseCurrency, () => 'BYN')
@@ -97,6 +126,17 @@ export default function App() {
   const [rates, setRates] = useState<ExchangeRates>(() =>
     readStorage<ExchangeRates>(LS_KEYS.rates, () => DEFAULT_EXCHANGE_RATES_TO_USD)
   );
+  const [autoUpdateRates, setAutoUpdateRates] = useState<boolean>(() =>
+    readStorage<boolean>(LS_KEYS.autoUpdateRates, () => true)
+  );
+  const [ratesUpdatedAt, setRatesUpdatedAt] = useState<string>(() =>
+    readStorage<string>(LS_KEYS.ratesUpdatedAt, () => '')
+  );
+  const [ratesSource, setRatesSource] = useState<string>(() =>
+    readStorage<string>(LS_KEYS.ratesSource, () => '')
+  );
+  const [ratesRefreshing, setRatesRefreshing] = useState(false);
+  const [ratesError, setRatesError] = useState('');
 
   // Local / Active data state
   const [people, setPeople] = useState<Person[]>(() => readStorage(LS_KEYS.people, getSeedPeople));
@@ -127,6 +167,7 @@ export default function App() {
     type?: TransactionType;
     amount?: number;
     currency?: CurrencyCode;
+    bulk?: boolean;
   }>({});
   const [editingReceipt, setEditingReceipt] = useState<ReceiptRecord | null>(null);
 
@@ -136,20 +177,38 @@ export default function App() {
   const [personModalOpen, setPersonModalOpen] = useState(false);
   const [editingPerson, setEditingPerson] = useState<Person | null>(null);
 
-  // Theme sync
+  // Listen to device / OS color-scheme changes automatically
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mql = window.matchMedia('(prefers-color-scheme: dark)');
+    setSystemPrefersDark(mql.matches);
+    const handler = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', handler);
+      return () => mql.removeEventListener('change', handler);
+    }
+    mql.addListener(handler);
+    return () => mql.removeListener(handler);
+  }, []);
+
+  // Apply resolved dark class to <html> and persist user mode preference
   useEffect(() => {
     const root = document.documentElement;
-    if (darkMode) {
+    if (isDark) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
     try {
-      localStorage.setItem(LS_KEYS.theme, darkMode ? 'dark' : 'light');
+      localStorage.setItem(LS_KEYS.themeMode, themeMode);
     } catch {
       // ignore
     }
-  }, [darkMode]);
+  }, [isDark, themeMode]);
+
+  const cycleThemeMode = () => {
+    setThemeMode((prev) => (prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'));
+  };
 
   // Persist local mode data
   useEffect(() => {
@@ -169,10 +228,48 @@ export default function App() {
     try {
       localStorage.setItem(LS_KEYS.baseCurrency, JSON.stringify(baseCurrency));
       localStorage.setItem(LS_KEYS.rates, JSON.stringify(rates));
+      localStorage.setItem(LS_KEYS.autoUpdateRates, JSON.stringify(autoUpdateRates));
+      localStorage.setItem(LS_KEYS.ratesUpdatedAt, JSON.stringify(ratesUpdatedAt));
+      localStorage.setItem(LS_KEYS.ratesSource, JSON.stringify(ratesSource));
     } catch {
       // ignore
     }
-  }, [baseCurrency, rates]);
+  }, [baseCurrency, rates, autoUpdateRates, ratesUpdatedAt, ratesSource]);
+
+  const handleRefreshRates = async (silent = false) => {
+    if (ratesRefreshing) return;
+    setRatesRefreshing(true);
+    if (!silent) setRatesError('');
+    try {
+      const fresh = await fetchLatestExchangeRates(rates);
+      setRates(fresh.rates);
+      setRatesUpdatedAt(fresh.updatedAt);
+      setRatesSource(fresh.source);
+      setRatesError('');
+    } catch (err) {
+      if (!silent) {
+        setRatesError(
+          err instanceof Error ? err.message : 'Не удалось загрузить свежие курсы валют.'
+        );
+      }
+    } finally {
+      setRatesRefreshing(false);
+    }
+  };
+
+  // Auto-refresh exchange rates on load & every 6 hours when enabled
+  useEffect(() => {
+    if (!autoUpdateRates) return;
+    const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+    const lastMs = ratesUpdatedAt ? Date.parse(ratesUpdatedAt) : 0;
+    if (!lastMs || Date.now() - lastMs > SIX_HOURS_MS) {
+      void handleRefreshRates(true);
+    }
+    const timer = setInterval(() => {
+      void handleRefreshRates(true);
+    }, SIX_HOURS_MS);
+    return () => clearInterval(timer);
+  }, [autoUpdateRates]);
 
   // Firebase Auth listener
   useEffect(() => {
@@ -361,6 +458,20 @@ export default function App() {
     }
   };
 
+  const handleSaveBulkTransactions = async (
+    txs: DebtTransaction[],
+    receipt: ReceiptRecord | null
+  ) => {
+    if (user) {
+      await cloudSaveBulkTransactions(user.uid, txs, receipt);
+    } else {
+      setTransactions((prev) => [...txs, ...prev]);
+      if (receipt) {
+        setLocalReceipts((prev) => ({ ...prev, [receipt.id]: receipt }));
+      }
+    }
+  };
+
   const handleDeleteTransaction = async (tx: DebtTransaction) => {
     if (user) {
       await cloudDeleteTransaction(user.uid, tx.id, tx.receiptId);
@@ -408,6 +519,7 @@ export default function App() {
     type?: TransactionType;
     amount?: number;
     currency?: CurrencyCode;
+    bulk?: boolean;
   }) => {
     setEditingTx(null);
     setEditingReceipt(null);
@@ -472,19 +584,22 @@ export default function App() {
     });
   };
 
-  const navItems: { id: TabId; label: string }[] = [
-    { id: 'overview', label: 'Обзор' },
-    { id: 'transactions', label: 'История' },
-    { id: 'schedules', label: 'Возвраты' },
-    { id: 'summary', label: 'Итоги' },
-    { id: 'people', label: 'Люди' },
+  const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'overview', label: 'Обзор', icon: LayoutDashboard },
+    { id: 'transactions', label: 'История', icon: ReceiptText },
+    { id: 'schedules', label: 'Возвраты', icon: CalendarClock },
+    { id: 'summary', label: 'Итоги', icon: BarChart3 },
+    { id: 'people', label: 'Люди', icon: Users },
   ];
+
+  const themeButtonLabel =
+    themeMode === 'system' ? 'Авто' : themeMode === 'light' ? 'Светлая' : 'Тёмная';
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       {/* 3-Zone Top Bar Contract */}
-      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-8">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
@@ -510,53 +625,40 @@ export default function App() {
             ))}
           </nav>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleOpenNewTx({ bulk: true })}
+              className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Users className="w-4 h-4" />
+              <span>Массово</span>
+            </button>
             <button
               type="button"
               onClick={() => handleOpenNewTx()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>Запись</span>
             </button>
           </div>
         </div>
-
-        {/* Mobile navigation strip */}
-        <nav
-          aria-label="Мобильная навигация"
-          className="md:hidden flex items-center gap-1 px-3 pb-2 overflow-x-auto border-t border-slate-100 dark:border-slate-800/80"
-        >
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 ${
-                activeTab === item.id
-                  ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-24 sm:py-8 space-y-6">
         {/* Workspace Utility Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200/80 dark:border-slate-800/80">
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
             <div className="flex items-center gap-2">
               <label htmlFor="base-currency-select" className="text-slate-500 dark:text-slate-400">
-                Базовая валюта:
+                Валюта:
               </label>
               <select
                 id="base-currency-select"
                 value={baseCurrency}
                 onChange={(e) => handleBaseCurrencyChange(e.target.value as CurrencyCode)}
-                className="px-2 py-1 text-xs font-mono-num bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100"
+                className="min-h-[36px] sm:min-h-0 px-2 py-1 text-xs font-mono-num bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -573,7 +675,7 @@ export default function App() {
             {user ? (
               <div className="flex items-center gap-2">
                 <Cloud className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span className="truncate max-w-[180px]">
+                <span className="truncate max-w-[160px] sm:max-w-[200px]">
                   {syncBusy ? 'Синхронизация...' : `Firebase: ${user.displayName || user.email}`}
                 </span>
                 <button
@@ -589,13 +691,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
+                className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
               >
                 <CloudOff className="w-3.5 h-3.5 text-slate-400" />
                 <span>Локально</span>
                 <span aria-hidden="true">·</span>
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Синхронизировать с Firebase</span>
+                <span className="hidden sm:inline">Синхронизировать с Firebase</span>
+                <span className="sm:hidden">Firebase</span>
               </button>
             )}
           </div>
@@ -604,7 +707,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleQuickExcelExport}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Excel</span>
@@ -612,12 +715,23 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setDarkMode((prev) => !prev)}
-              aria-label={darkMode ? 'Включить светлую тему' : 'Включить тёмную тему'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              onClick={cycleThemeMode}
+              title={
+                themeMode === 'system'
+                  ? 'Тема меняется автоматически по настройке устройства'
+                  : `Текущая тема: ${themeButtonLabel}`
+              }
+              aria-label={`Тема оформления: ${themeButtonLabel}. Нажмите для переключения`}
+              className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
-              {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{darkMode ? 'Светлая' : 'Тёмная'}</span>
+              {themeMode === 'system' ? (
+                <Monitor className="w-3.5 h-3.5" />
+              ) : themeMode === 'light' ? (
+                <Sun className="w-3.5 h-3.5" />
+              ) : (
+                <Moon className="w-3.5 h-3.5" />
+              )}
+              <span>{themeButtonLabel}</span>
             </button>
           </div>
         </div>
@@ -659,6 +773,7 @@ export default function App() {
             people={people}
             categories={categories}
             onAddNew={() => handleOpenNewTx()}
+            onAddBulk={() => handleOpenNewTx({ bulk: true })}
             onEdit={handleEditTxOpen}
             onDelete={handleDeleteTransaction}
             onViewReceipt={handleViewReceipt}
@@ -694,6 +809,13 @@ export default function App() {
             people={people}
             categories={categories}
             rates={rates}
+            autoUpdateRates={autoUpdateRates}
+            ratesUpdatedAt={ratesUpdatedAt}
+            ratesSource={ratesSource}
+            ratesRefreshing={ratesRefreshing}
+            ratesError={ratesError}
+            onToggleAutoUpdateRates={setAutoUpdateRates}
+            onRefreshRates={() => handleRefreshRates(false)}
             onAddPersonClick={() => {
               setEditingPerson(null);
               setPersonModalOpen(true);
@@ -710,6 +832,34 @@ export default function App() {
         )}
       </main>
 
+      {/* Mobile Bottom Sticky Navigation Bar */}
+      <nav
+        aria-label="Мобильная навигация"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-14">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                  active
+                    ? 'text-slate-900 dark:text-slate-100'
+                    : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="truncate max-w-full px-1">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       {/* Modals */}
       <TransactionModal
         isOpen={txModalOpen}
@@ -717,12 +867,14 @@ export default function App() {
         people={people}
         categories={categories}
         initialTx={editingTx}
+        initialBulkMode={txPreset.bulk}
         presetPersonId={txPreset.personId}
         presetType={txPreset.type}
         presetAmount={txPreset.amount}
         presetCurrency={txPreset.currency}
         existingReceipt={editingReceipt}
         onSave={handleSaveTransaction}
+        onSaveBulk={handleSaveBulkTransactions}
         onQuickAddCategory={handleQuickAddCategory}
         onQuickAddPerson={handleQuickAddPerson}
       />
