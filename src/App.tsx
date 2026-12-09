@@ -7,18 +7,13 @@ import {
   Cloud,
   CloudOff,
   Coins,
-  Download,
   LayoutDashboard,
   LogIn,
   LogOut,
-  Monitor,
-  Moon,
-  Palette,
   Plus,
   ReceiptText,
   RefreshCw,
   Settings,
-  Sun,
   Users,
   WifiOff,
 } from 'lucide-react';
@@ -200,8 +195,6 @@ export default function App() {
       return 'ocean';
     }
   });
-  const [paletteMenuOpen, setPaletteMenuOpen] = useState(false);
-  const paletteMenuRef = useRef<HTMLDivElement | null>(null);
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemDark);
   const isOnline = useOnlineStatus();
 
@@ -361,25 +354,6 @@ export default function App() {
       // ignore
     }
   }, [isDark, themeMode, paletteId, customThemes, glassOpacity]);
-
-  // Close palette popover on outside click / Escape
-  useEffect(() => {
-    if (!paletteMenuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (paletteMenuRef.current && !paletteMenuRef.current.contains(e.target as Node)) {
-        setPaletteMenuOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPaletteMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [paletteMenuOpen]);
 
   const cycleThemeMode = () => {
     setThemeMode((prev) => (prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'));
@@ -950,19 +924,19 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen liquid-canvas text-slate-900 dark:text-slate-100 transition-colors">
-        {/* 3-Zone Top Bar Contract (Liquid Glass) */}
-        <header className="sticky top-0 z-30 glass-header">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[52px] sm:h-16 flex items-center justify-between gap-3 sm:gap-8">
+        {/* Sticky Liquid Glass Top Bar (with iOS Safe Area insets) */}
+        <header className="glass-header">
+          <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-[52px] sm:h-16 py-1 sm:py-0 flex items-center justify-between gap-2 sm:gap-6">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className="inline-flex items-center gap-2 text-lg font-display font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-base sm:text-lg font-display font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
             >
               <img
                 src="./apple-touch-icon.png"
                 alt=""
                 aria-hidden="true"
-                className="w-6 h-6 rounded-[7px] shadow-xs ring-1 ring-black/10 dark:ring-white/20"
+                className="w-6 h-6 rounded-[7px] shadow-xs ring-1 ring-black/10 dark:ring-white/20 shrink-0"
               />
               <span>Долгомер</span>
             </button>
@@ -997,40 +971,15 @@ export default function App() {
               })}
             </nav>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => handleOpenNewTx({ bulk: true })}
-                className="min-h-[38px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-medium glass-control text-slate-900 dark:text-white rounded-full whitespace-nowrap shrink-0"
-              >
-                <Users className="w-4 h-4" />
-                <span>Массово</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpenNewTx()}
-                className="min-h-[38px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium glass-accent-btn rounded-full whitespace-nowrap shrink-0"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Запись</span>
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-24 sm:py-8 space-y-6">
-          {/* Workspace Utility Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-900/[0.06] dark:border-white/[0.08]">
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-700 dark:text-slate-300">
-              <div className="flex items-center gap-2">
-                <label htmlFor="base-currency-select" className="text-slate-500 dark:text-slate-400">
-                  Валюта:
-                </label>
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              {/* Currency Selector */}
+              <div className="flex items-center text-xs">
                 <select
                   id="base-currency-select"
+                  aria-label="Основная валюта"
                   value={baseCurrency}
                   onChange={(e) => handleBaseCurrencyChange(e.target.value as CurrencyCode)}
-                  className="min-h-[36px] sm:min-h-0 px-2.5 py-1 text-xs font-mono-num glass-control rounded-full text-slate-900 dark:text-white"
+                  className="min-h-[34px] sm:min-h-0 px-2.5 py-1 text-xs font-mono-num font-semibold glass-control rounded-full text-slate-900 dark:text-white cursor-pointer"
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -1040,166 +989,66 @@ export default function App() {
                 </select>
               </div>
 
-              <span className="text-slate-300 dark:text-slate-700 hidden sm:inline" aria-hidden="true">
-                ·
-              </span>
-
+              {/* Cloud / Firebase Status */}
               {user ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Cloud className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="truncate max-w-[160px] sm:max-w-[200px]">
-                    {syncBusy
-                      ? 'Синхронизация...'
-                      : `Firebase: ${user.displayName || user.email}`}
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs glass-control rounded-full text-slate-800 dark:text-slate-100 max-w-[150px] sm:max-w-[220px]">
+                  <Cloud className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span className="hidden sm:inline truncate text-[11px]">
+                    {user.displayName || user.email}
                   </span>
                   {!hasPdfInView && !syncBusy && (
                     <button
                       type="button"
                       onClick={() => void handleSyncPdfToCloud()}
-                      className="inline-flex items-center gap-1 text-accent hover:opacity-80 underline underline-offset-2"
+                      title="Загрузить таблицу в облако"
+                      className="text-accent hover:opacity-80 p-0.5"
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>Загрузить таблицу в облако</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
+                    title="Выйти из аккаунта"
+                    className="text-slate-400 hover:text-slate-900 dark:hover:text-white p-0.5"
                   >
                     <LogOut className="w-3 h-3" />
-                    <span>Выйти</span>
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
-                  className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
+                  title="Войти через Google для синхронизации с Firebase"
+                  className="min-h-[34px] sm:min-h-0 inline-flex items-center gap-1 px-2.5 py-1 text-xs glass-control text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white rounded-full whitespace-nowrap"
                 >
-                  <CloudOff className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Локально</span>
-                  <span aria-hidden="true">·</span>
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Синхронизировать с Firebase</span>
-                  <span className="sm:hidden">Firebase</span>
+                  <CloudOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="text-[11px] sm:text-xs">Firebase</span>
                 </button>
               )}
-            </div>
 
-            <div className="flex items-center gap-2">
+              {/* Action Buttons */}
               <button
                 type="button"
-                onClick={handleQuickExcelExport}
-                className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
+                onClick={() => handleOpenNewTx({ bulk: true })}
+                className="hidden sm:inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 px-3 py-1.5 text-xs font-medium glass-control text-slate-900 dark:text-white rounded-full whitespace-nowrap shrink-0"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Excel</span>
+                <Users className="w-3.5 h-3.5" />
+                <span>Массово</span>
               </button>
-
-              <div className="relative" ref={paletteMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => setPaletteMenuOpen((open) => !open)}
-                  aria-expanded={paletteMenuOpen}
-                  aria-haspopup="true"
-                  aria-label={`Цветовая гамма: ${activePalette.name}`}
-                  className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{
-                      backgroundColor: isDark ? activePalette.swatchDark : activePalette.swatchLight,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <Palette className="w-3.5 h-3.5 hidden sm:inline" />
-                  <span>{activePalette.name}</span>
-                </button>
-
-                <AnimatePresence>
-                  {paletteMenuOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                      role="dialog"
-                      aria-label="Выбор цветовой гаммы"
-                      className="absolute right-0 mt-2 w-64 glass-sheet rounded-2xl p-3 z-50 space-y-2.5 origin-top-right"
-                    >
-                      <div className="flex items-center justify-between px-1">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                          Цветовая гамма
-                        </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Liquid Glass
-                        </span>
-                      </div>
-                      <div className="space-y-1 max-h-80 overflow-y-auto pr-0.5">
-                        {allPalettes.map((p) => {
-                          const selected = p.id === paletteId;
-                          return (
-                            <button
-                              key={p.id}
-                              type="button"
-                              onClick={() => {
-                                setPaletteId(p.id as PaletteId);
-                                setPaletteMenuOpen(false);
-                              }}
-                              className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors ${
-                                selected
-                                  ? 'bg-accent-soft text-slate-900 dark:text-white'
-                                  : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span
-                                  className="w-4 h-4 rounded-full shrink-0 ring-1 ring-black/10 dark:ring-white/20"
-                                  style={{
-                                    backgroundColor: isDark ? p.swatchDark : p.swatchLight,
-                                  }}
-                                  aria-hidden="true"
-                                />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-semibold truncate">{p.name}</div>
-                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    {p.description}
-                                  </div>
-                                </div>
-                              </div>
-                              {selected && <Check className="w-4 h-4 text-accent shrink-0" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
               <button
                 type="button"
-                onClick={cycleThemeMode}
-                title={
-                  themeMode === 'system'
-                    ? 'Тема меняется автоматически по настройке устройства'
-                    : `Текущая тема: ${themeButtonLabel}`
-                }
-                aria-label={`Тема оформления: ${themeButtonLabel}. Нажмите для переключения`}
-                className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
+                onClick={() => handleOpenNewTx()}
+                className="min-h-[34px] sm:min-h-0 inline-flex items-center gap-1 px-3 sm:px-3.5 py-1 text-xs font-medium glass-accent-btn rounded-full whitespace-nowrap shrink-0"
               >
-                {themeMode === 'system' ? (
-                  <Monitor className="w-3.5 h-3.5" />
-                ) : themeMode === 'light' ? (
-                  <Sun className="w-3.5 h-3.5" />
-                ) : (
-                  <Moon className="w-3.5 h-3.5" />
-                )}
-                <span>{themeButtonLabel}</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Запись</span>
               </button>
             </div>
           </div>
+        </header>
+
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-3 sm:pt-6 pb-24 sm:py-8 space-y-5 sm:space-y-6">
 
           {!isOnline && (
             <div className="p-3 text-xs glass-panel border-amber-400/50 text-amber-800 dark:text-amber-200 rounded-2xl flex items-center gap-2.5">
@@ -1257,6 +1106,7 @@ export default function App() {
                   onEdit={handleEditTxOpen}
                   onDelete={handleDeleteTransaction}
                   onViewReceipt={handleViewReceipt}
+                  onExportExcel={handleQuickExcelExport}
                 />
               )}
 
@@ -1300,6 +1150,7 @@ export default function App() {
                   onDeleteCustomTheme={handleDeleteCustomTheme}
                   onChangeGlassOpacity={(next) => setGlassOpacity(clampGlassOpacity(next))}
                   onSelectThemeMode={setThemeMode}
+                  onExportExcel={handleQuickExcelExport}
                   onAddPersonClick={() => {
                     setEditingPerson(null);
                     setPersonModalOpen(true);

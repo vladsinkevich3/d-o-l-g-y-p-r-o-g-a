@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image as ImageIcon, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { Download, Image as ImageIcon, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import {
   Category,
   CURRENCIES,
@@ -20,6 +20,7 @@ export function TransactionsView({
   onEdit,
   onDelete,
   onViewReceipt,
+  onExportExcel,
 }: {
   transactions: DebtTransaction[];
   people: Person[];
@@ -29,6 +30,7 @@ export function TransactionsView({
   onEdit: (tx: DebtTransaction) => void;
   onDelete: (tx: DebtTransaction) => void;
   onViewReceipt: (receiptId: string) => void;
+  onExportExcel?: () => void;
 }) {
   const [search, setSearch] = useState('');
   const [personFilter, setPersonFilter] = useState('ALL');
@@ -103,7 +105,17 @@ export function TransactionsView({
             Все выдачи и возвраты с фильтрацией по категориям, людям и датам
           </p>
         </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {onExportExcel && (
+            <button
+              type="button"
+              onClick={onExportExcel}
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full whitespace-nowrap"
+            >
+              <Download className="w-4 h-4" />
+              <span>Excel</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onAddBulk}

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Check,
+  Download,
   Monitor,
   Moon,
   Palette,
@@ -66,6 +67,7 @@ export function PeopleCategoriesView({
   onDeletePerson,
   onSaveCategory,
   onDeleteCategory,
+  onExportExcel,
 }: {
   people: Person[];
   categories: Category[];
@@ -84,6 +86,7 @@ export function PeopleCategoriesView({
   onDeletePerson: (p: Person) => void;
   onSaveCategory: (c: Category, isNew: boolean) => Promise<void>;
   onDeleteCategory: (c: Category) => Promise<void>;
+  onExportExcel?: () => void;
 }) {
   const [catName, setCatName] = useState('');
   const [catColor, setCatColor] = useState(CATEGORY_COLORS[0]);
@@ -522,6 +525,34 @@ export function PeopleCategoriesView({
           )}
         </AnimatePresence>
       </section>
+
+      {/* Excel Backup & Export section */}
+      {onExportExcel && (
+        <section className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Download className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Экспорт данных в Excel
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Выгрузить все операции, людей, категории и график возвратов в файл .xlsx
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onExportExcel}
+            className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-medium glass-accent-btn rounded-full whitespace-nowrap self-start sm:self-auto"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Скачать таблицу Excel</span>
+          </button>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* People Section */}
