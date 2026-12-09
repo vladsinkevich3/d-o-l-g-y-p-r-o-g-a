@@ -1,0 +1,749 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import { Cloud, CloudOff, Download, LogIn, LogOut, Moon, Plus, Sun } from 'lucide-react';
+import { OverviewView } from './components/OverviewView';
+import { TransactionsView } from './components/TransactionsView';
+import { SchedulesView } from './components/SchedulesView';
+import { SummaryAnalyticsView } from './components/SummaryAnalyticsView';
+import { PeopleCategoriesView } from './components/PeopleCategoriesView';
+import {
+  QuickPersonModal,
+  ReceiptPreviewModal,
+  ReminderModal,
+  TransactionModal,
+} from './components/Modals';
+import { auth, googleProvider } from './lib/firebase';
+import {
+  checkCloudHasData,
+  cloudCompleteScheduleWithTx,
+  cloudDeleteCategory,
+  cloudDeletePerson,
+  cloudDeleteSchedule,
+  cloudDeleteTransaction,
+  cloudFetchReceipt,
+  cloudImportLocalState,
+  cloudSaveSchedule,
+  cloudSaveTransaction,
+  cloudUpsertCategory,
+  cloudUpsertPerson,
+  ensureUserProfile,
+  subscribeUserCollections,
+  updateUserBaseCurrency,
+} from './lib/firestoreSync';
+import {
+  Category,
+  CURRENCIES,
+  CurrencyCode,
+  DebtTransaction,
+  ExchangeRates,
+  Person,
+  PersonBalanceSummary,
+  ReceiptRecord,
+  RepaymentSchedule,
+  TransactionType,
+} from './types/debt';
+import {
+  computePeriodSummary,
+  computePersonBalances,
+  DEFAULT_EXCHANGE_RATES_TO_USD,
+  generateSafeId,
+} from './utils/debtMath';
+import { exportLedgerToExcel } from './utils/excelExport';
+import {
+  getSeedCategories,
+  getSeedPeople,
+  getSeedSchedules,
+  getSeedTransactions,
+} from './utils/seedData';
+
+type TabId = 'overview' | 'transactions' | 'schedules' | 'summary' | 'people';
+
+const LS_KEYS = {
+  people: 'balans_people_v1',
+  categories: 'balans_categories_v1',
+  transactions: 'balans_transactions_v1',
+  schedules: 'balans_schedules_v1',
+  receipts: 'balans_receipts_v1',
+  theme: 'balans_theme_v1',
+  baseCurrency: 'balans_base_currency_v1',
+  rates: 'balans_rates_v1',
+};
+
+function readStorage<T>(key: string, fallback: () => T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback();
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback();
+  }
+}
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(LS_KEYS.theme);
+      if (saved) return saved === 'dark';
+      return false;
+    } catch {
+      return false;
+    }
+  });
+
+  const [baseCurrency, setBaseCurrency] = useState<CurrencyCode>(() =>
+    readStorage<CurrencyCode>(LS_KEYS.baseCurrency, () => 'BYN')
+  );
+  const [rates, setRates] = useState<ExchangeRates>(() =>
+    readStorage<ExchangeRates>(LS_KEYS.rates, () => DEFAULT_EXCHANGE_RATES_TO_USD)
+  );
+
+  // Local / Active data state
+  const [people, setPeople] = useState<Person[]>(() => readStorage(LS_KEYS.people, getSeedPeople));
+  const [categories, setCategories] = useState<Category[]>(() =>
+    readStorage(LS_KEYS.categories, getSeedCategories)
+  );
+  const [transactions, setTransactions] = useState<DebtTransaction[]>(() =>
+    readStorage(LS_KEYS.transactions, getSeedTransactions)
+  );
+  const [schedules, setSchedules] = useState<RepaymentSchedule[]>(() =>
+    readStorage(LS_KEYS.schedules, getSeedSchedules)
+  );
+  const [localReceipts, setLocalReceipts] = useState<Record<string, ReceiptRecord>>(() =>
+    readStorage(LS_KEYS.receipts, () => ({}))
+  );
+
+  // Firebase auth state
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [bannerError, setBannerError] = useState('');
+
+  // Modal states
+  const [txModalOpen, setTxModalOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<DebtTransaction | null>(null);
+  const [txPreset, setTxPreset] = useState<{
+    personId?: string;
+    type?: TransactionType;
+    amount?: number;
+    currency?: CurrencyCode;
+  }>({});
+  const [editingReceipt, setEditingReceipt] = useState<ReceiptRecord | null>(null);
+
+  const [reminderSummary, setReminderSummary] = useState<PersonBalanceSummary | null>(null);
+  const [previewReceipt, setPreviewReceipt] = useState<ReceiptRecord | null>(null);
+
+  const [personModalOpen, setPersonModalOpen] = useState(false);
+  const [editingPerson, setEditingPerson] = useState<Person | null>(null);
+
+  // Theme sync
+  useEffect(() => {
+    const root = document.documentElement;
+    if (darkMode) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(LS_KEYS.theme, darkMode ? 'dark' : 'light');
+    } catch {
+      // ignore
+    }
+  }, [darkMode]);
+
+  // Persist local mode data
+  useEffect(() => {
+    if (user) return;
+    try {
+      localStorage.setItem(LS_KEYS.people, JSON.stringify(people));
+      localStorage.setItem(LS_KEYS.categories, JSON.stringify(categories));
+      localStorage.setItem(LS_KEYS.transactions, JSON.stringify(transactions));
+      localStorage.setItem(LS_KEYS.schedules, JSON.stringify(schedules));
+      localStorage.setItem(LS_KEYS.receipts, JSON.stringify(localReceipts));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [user, people, categories, transactions, schedules, localReceipts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_KEYS.baseCurrency, JSON.stringify(baseCurrency));
+      localStorage.setItem(LS_KEYS.rates, JSON.stringify(rates));
+    } catch {
+      // ignore
+    }
+  }, [baseCurrency, rates]);
+
+  // Firebase Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  // Firestore real-time subscription when signed in
+  useEffect(() => {
+    if (!authReady || !user?.uid) return;
+    let active = true;
+    let unsubFirestore: (() => void) | null = null;
+
+    const initCloud = async () => {
+      setSyncBusy(true);
+      setBannerError('');
+      try {
+        await ensureUserProfile(user.uid, user.displayName || user.email || 'Пользователь', baseCurrency);
+        const hasCloud = await checkCloudHasData(user.uid);
+        if (!hasCloud && active) {
+          const localPeople = readStorage(LS_KEYS.people, getSeedPeople);
+          const localCats = readStorage(LS_KEYS.categories, getSeedCategories);
+          const localTxs = readStorage(LS_KEYS.transactions, getSeedTransactions);
+          const localScheds = readStorage(LS_KEYS.schedules, getSeedSchedules);
+          const localRecs = readStorage<Record<string, ReceiptRecord>>(LS_KEYS.receipts, () => ({}));
+          await cloudImportLocalState(user.uid, {
+            people: localPeople,
+            categories: localCats,
+            transactions: localTxs,
+            schedules: localScheds,
+            receipts: localRecs,
+          });
+        }
+        if (!active) return;
+        unsubFirestore = subscribeUserCollections(user.uid, {
+          onPeople: setPeople,
+          onCategories: setCategories,
+          onTransactions: setTransactions,
+          onSchedules: setSchedules,
+          onProfileCurrency: (curr) => setBaseCurrency(curr),
+          onError: (err) => setBannerError(err.message),
+        });
+      } catch (err) {
+        if (active) {
+          setBannerError(err instanceof Error ? err.message : 'Ошибка синхронизации Firebase.');
+        }
+      } finally {
+        if (active) setSyncBusy(false);
+      }
+    };
+
+    void initCloud();
+
+    return () => {
+      active = false;
+      if (unsubFirestore) unsubFirestore();
+    };
+  }, [authReady, user?.uid]);
+
+  const summaries = useMemo(
+    () => computePersonBalances(people, transactions, baseCurrency, rates),
+    [people, transactions, baseCurrency, rates]
+  );
+
+  const handleGoogleSignIn = async () => {
+    setBannerError('');
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : 'Не удалось войти через Google.');
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    setPeople(readStorage(LS_KEYS.people, getSeedPeople));
+    setCategories(readStorage(LS_KEYS.categories, getSeedCategories));
+    setTransactions(readStorage(LS_KEYS.transactions, getSeedTransactions));
+    setSchedules(readStorage(LS_KEYS.schedules, getSeedSchedules));
+  };
+
+  const handleBaseCurrencyChange = async (curr: CurrencyCode) => {
+    setBaseCurrency(curr);
+    if (user) {
+      await updateUserBaseCurrency(user.uid, user.displayName || 'Пользователь', curr);
+    }
+  };
+
+  // CRUD handlers (dual: Firestore when signed in, localStorage when offline/demo)
+  const handleSavePerson = async (person: Person, isNew: boolean) => {
+    if (user) {
+      await cloudUpsertPerson(user.uid, person, isNew);
+    } else {
+      setPeople((prev) =>
+        isNew ? [...prev, person] : prev.map((p) => (p.id === person.id ? person : p))
+      );
+    }
+  };
+
+  const handleDeletePerson = async (person: Person) => {
+    const usedInTx = transactions.some((t) => t.personId === person.id);
+    const usedInSched = schedules.some((s) => s.personId === person.id);
+    if (usedInTx || usedInSched) {
+      setBannerError(
+        `Нельзя удалить контакт «${person.name}», пока у него есть операции или записи в графике.`
+      );
+      return;
+    }
+    setBannerError('');
+    if (user) {
+      await cloudDeletePerson(user.uid, person.id);
+    } else {
+      setPeople((prev) => prev.filter((p) => p.id !== person.id));
+    }
+  };
+
+  const handleSaveCategory = async (category: Category, isNew: boolean) => {
+    if (user) {
+      await cloudUpsertCategory(user.uid, category, isNew);
+    } else {
+      setCategories((prev) =>
+        isNew ? [...prev, category] : prev.map((c) => (c.id === category.id ? category : c))
+      );
+    }
+  };
+
+  const handleDeleteCategory = async (category: Category) => {
+    if (categories.length <= 1) {
+      setBannerError('Должна остаться хотя бы одна категория.');
+      return;
+    }
+    const used = transactions.some((t) => t.categoryId === category.id);
+    if (used) {
+      setBannerError(
+        `Категория «${category.name}» используется в транзакциях. Сначала измените категорию в этих операциях.`
+      );
+      return;
+    }
+    setBannerError('');
+    if (user) {
+      await cloudDeleteCategory(user.uid, category.id);
+    } else {
+      setCategories((prev) => prev.filter((c) => c.id !== category.id));
+    }
+  };
+
+  const handleQuickAddCategory = async (name: string): Promise<Category> => {
+    const cat: Category = {
+      id: generateSafeId('cat'),
+      name,
+      color: '#0284c7',
+    };
+    await handleSaveCategory(cat, true);
+    return cat;
+  };
+
+  const handleQuickAddPerson = async (name: string, telegram: string): Promise<Person> => {
+    const p: Person = {
+      id: generateSafeId('person'),
+      name,
+      telegram,
+      phone: '',
+      note: '',
+    };
+    await handleSavePerson(p, true);
+    return p;
+  };
+
+  const handleSaveTransaction = async (
+    tx: DebtTransaction,
+    receipt: ReceiptRecord | null,
+    isNew: boolean
+  ) => {
+    if (user) {
+      await cloudSaveTransaction(user.uid, tx, isNew, receipt);
+    } else {
+      setTransactions((prev) =>
+        isNew ? [tx, ...prev] : prev.map((item) => (item.id === tx.id ? tx : item))
+      );
+      if (receipt) {
+        setLocalReceipts((prev) => ({ ...prev, [receipt.id]: receipt }));
+      }
+    }
+  };
+
+  const handleDeleteTransaction = async (tx: DebtTransaction) => {
+    if (user) {
+      await cloudDeleteTransaction(user.uid, tx.id, tx.receiptId);
+    } else {
+      setTransactions((prev) => prev.filter((t) => t.id !== tx.id));
+      if (tx.receiptId) {
+        setLocalReceipts((prev) => {
+          const next = { ...prev };
+          delete next[tx.receiptId];
+          return next;
+        });
+      }
+    }
+  };
+
+  const handleViewReceipt = async (receiptId: string) => {
+    if (!receiptId) return;
+    if (user) {
+      const rec = await cloudFetchReceipt(user.uid, receiptId);
+      if (rec) setPreviewReceipt(rec);
+    } else {
+      const rec = localReceipts[receiptId];
+      if (rec) setPreviewReceipt(rec);
+    }
+  };
+
+  const handleEditTxOpen = async (tx: DebtTransaction) => {
+    setEditingTx(tx);
+    setTxPreset({});
+    if (tx.receiptId) {
+      if (user) {
+        const rec = await cloudFetchReceipt(user.uid, tx.receiptId);
+        setEditingReceipt(rec);
+      } else {
+        setEditingReceipt(localReceipts[tx.receiptId] ?? null);
+      }
+    } else {
+      setEditingReceipt(null);
+    }
+    setTxModalOpen(true);
+  };
+
+  const handleOpenNewTx = (opts?: {
+    personId?: string;
+    type?: TransactionType;
+    amount?: number;
+    currency?: CurrencyCode;
+  }) => {
+    setEditingTx(null);
+    setEditingReceipt(null);
+    setTxPreset(opts || {});
+    setTxModalOpen(true);
+  };
+
+  const handleAddSchedule = async (sc: RepaymentSchedule) => {
+    if (user) {
+      await cloudSaveSchedule(user.uid, sc, true);
+    } else {
+      setSchedules((prev) => [...prev, sc]);
+    }
+  };
+
+  const handleCompleteSchedule = async (sc: RepaymentSchedule) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const fallbackCat = categories[0]?.id || 'cat_other';
+    const repaymentTx: DebtTransaction = {
+      id: generateSafeId('tx'),
+      personId: sc.personId,
+      categoryId: fallbackCat,
+      type: 'returned_to_me',
+      amount: sc.amount,
+      currency: sc.currency,
+      date: today,
+      dueDate: '',
+      note: sc.note ? `Возврат по графику: ${sc.note}` : 'Возврат по графику',
+      receiptId: '',
+    };
+
+    if (user) {
+      await cloudCompleteScheduleWithTx(user.uid, sc.id, repaymentTx);
+    } else {
+      setTransactions((prev) => [repaymentTx, ...prev]);
+      setSchedules((prev) =>
+        prev.map((item) =>
+          item.id === sc.id ? { ...item, status: 'completed', linkedTxId: repaymentTx.id } : item
+        )
+      );
+    }
+  };
+
+  const handleDeleteSchedule = async (sc: RepaymentSchedule) => {
+    if (user) {
+      await cloudDeleteSchedule(user.uid, sc.id);
+    } else {
+      setSchedules((prev) => prev.filter((item) => item.id !== sc.id));
+    }
+  };
+
+  const handleQuickExcelExport = () => {
+    const periodRows = computePeriodSummary(people, transactions, '', '', 'ALL');
+    exportLedgerToExcel({
+      people,
+      categories,
+      transactions,
+      schedules,
+      summaries,
+      periodRows,
+      periodLabel: 'Всё время',
+    });
+  };
+
+  const navItems: { id: TabId; label: string }[] = [
+    { id: 'overview', label: 'Обзор' },
+    { id: 'transactions', label: 'История' },
+    { id: 'schedules', label: 'Возвраты' },
+    { id: 'summary', label: 'Итоги' },
+    { id: 'people', label: 'Люди' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      {/* 3-Zone Top Bar Contract */}
+      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            className="text-lg font-display font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
+          >
+            Баланс
+          </button>
+
+          <nav aria-label="Основная навигация" className="hidden md:flex items-center gap-6">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                  activeTab === item.id
+                    ? 'text-slate-900 dark:text-slate-100 border-slate-900 dark:border-slate-100'
+                    : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={() => handleOpenNewTx()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Запись</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile navigation strip */}
+        <nav
+          aria-label="Мобильная навигация"
+          className="md:hidden flex items-center gap-1 px-3 pb-2 overflow-x-auto border-t border-slate-100 dark:border-slate-800/80"
+        >
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 ${
+                activeTab === item.id
+                  ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {/* Workspace Utility Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200/80 dark:border-slate-800/80">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-2">
+              <label htmlFor="base-currency-select" className="text-slate-500 dark:text-slate-400">
+                Базовая валюта:
+              </label>
+              <select
+                id="base-currency-select"
+                value={baseCurrency}
+                onChange={(e) => handleBaseCurrencyChange(e.target.value as CurrencyCode)}
+                className="px-2 py-1 text-xs font-mono-num bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100"
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <span className="text-slate-300 dark:text-slate-700 hidden sm:inline" aria-hidden="true">
+              ·
+            </span>
+
+            {user ? (
+              <div className="flex items-center gap-2">
+                <Cloud className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="truncate max-w-[180px]">
+                  {syncBusy ? 'Синхронизация...' : `Firebase: ${user.displayName || user.email}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 underline underline-offset-2"
+                >
+                  <LogOut className="w-3 h-3" />
+                  <span>Выйти</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
+              >
+                <CloudOff className="w-3.5 h-3.5 text-slate-400" />
+                <span>Локально</span>
+                <span aria-hidden="true">·</span>
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Синхронизировать с Firebase</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleQuickExcelExport}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDarkMode((prev) => !prev)}
+              aria-label={darkMode ? 'Включить светлую тему' : 'Включить тёмную тему'}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            >
+              {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              <span>{darkMode ? 'Светлая' : 'Тёмная'}</span>
+            </button>
+          </div>
+        </div>
+
+        {bannerError && (
+          <div
+            role="alert"
+            className="p-3.5 text-xs bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-lg flex items-center justify-between gap-3"
+          >
+            <span>{bannerError}</span>
+            <button
+              type="button"
+              onClick={() => setBannerError('')}
+              className="underline shrink-0"
+            >
+              Скрыть
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'overview' && (
+          <OverviewView
+            summaries={summaries}
+            transactions={transactions}
+            categories={categories}
+            schedules={schedules}
+            baseCurrency={baseCurrency}
+            rates={rates}
+            onOpenNewTx={handleOpenNewTx}
+            onOpenRemind={(s) => setReminderSummary(s)}
+            onOpenScheduleTab={() => setActiveTab('schedules')}
+            onOpenPeopleTab={() => setActiveTab('people')}
+          />
+        )}
+
+        {activeTab === 'transactions' && (
+          <TransactionsView
+            transactions={transactions}
+            people={people}
+            categories={categories}
+            onAddNew={() => handleOpenNewTx()}
+            onEdit={handleEditTxOpen}
+            onDelete={handleDeleteTransaction}
+            onViewReceipt={handleViewReceipt}
+          />
+        )}
+
+        {activeTab === 'schedules' && (
+          <SchedulesView
+            schedules={schedules}
+            people={people}
+            summaries={summaries}
+            onAddSchedule={handleAddSchedule}
+            onCompleteSchedule={handleCompleteSchedule}
+            onDeleteSchedule={handleDeleteSchedule}
+            onOpenRemind={(s) => setReminderSummary(s)}
+          />
+        )}
+
+        {activeTab === 'summary' && (
+          <SummaryAnalyticsView
+            people={people}
+            categories={categories}
+            transactions={transactions}
+            schedules={schedules}
+            summaries={summaries}
+            baseCurrency={baseCurrency}
+            rates={rates}
+          />
+        )}
+
+        {activeTab === 'people' && (
+          <PeopleCategoriesView
+            people={people}
+            categories={categories}
+            rates={rates}
+            onAddPersonClick={() => {
+              setEditingPerson(null);
+              setPersonModalOpen(true);
+            }}
+            onEditPersonClick={(p) => {
+              setEditingPerson(p);
+              setPersonModalOpen(true);
+            }}
+            onDeletePerson={handleDeletePerson}
+            onSaveCategory={handleSaveCategory}
+            onDeleteCategory={handleDeleteCategory}
+            onUpdateRates={setRates}
+          />
+        )}
+      </main>
+
+      {/* Modals */}
+      <TransactionModal
+        isOpen={txModalOpen}
+        onClose={() => setTxModalOpen(false)}
+        people={people}
+        categories={categories}
+        initialTx={editingTx}
+        presetPersonId={txPreset.personId}
+        presetType={txPreset.type}
+        presetAmount={txPreset.amount}
+        presetCurrency={txPreset.currency}
+        existingReceipt={editingReceipt}
+        onSave={handleSaveTransaction}
+        onQuickAddCategory={handleQuickAddCategory}
+        onQuickAddPerson={handleQuickAddPerson}
+      />
+
+      <ReminderModal
+        summary={reminderSummary}
+        schedules={schedules}
+        onClose={() => setReminderSummary(null)}
+      />
+
+      <ReceiptPreviewModal
+        receipt={previewReceipt}
+        onClose={() => setPreviewReceipt(null)}
+      />
+
+      <QuickPersonModal
+        isOpen={personModalOpen}
+        onClose={() => setPersonModalOpen(false)}
+        initialPerson={editingPerson}
+        onSave={handleSavePerson}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,397 @@
+import {
+  Category,
+  CategoryStatItem,
+  CURRENCIES,
+  CurrencyBalance,
+  CurrencyCode,
+  DebtTransaction,
+  ExchangeRates,
+  PeriodPersonCurrencyRow,
+  Person,
+  PersonBalanceSummary,
+  PersonStatItem,
+  RepaymentSchedule,
+  TransactionType,
+} from '../types/debt';
+
+export const DEFAULT_EXCHANGE_RATES_TO_USD: ExchangeRates = {
+  USD: 1,
+  EUR: 1.08,
+  BYN: 0.305,
+  RUB: 0.0102,
+  PLN: 0.25,
+  UAH: 0.024,
+};
+
+export function roundCents(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function convertCurrency(
+  amount: number,
+  from: CurrencyCode,
+  to: CurrencyCode,
+  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD
+): number {
+  if (from === to) return roundCents(amount);
+  const fromRate = rates[from] || 1;
+  const toRate = rates[to] || 1;
+  const usdValue = amount * fromRate;
+  return roundCents(usdValue / toRate);
+}
+
+export function getTransactionSignedDelta(type: TransactionType, amount: number): number {
+  const safeAmount = Math.abs(roundCents(amount));
+  switch (type) {
+    case 'lent':
+    case 'i_returned':
+      return safeAmount;
+    case 'returned_to_me':
+    case 'i_borrowed':
+      return -safeAmount;
+  }
+}
+
+export function getDirection(net: number): 'owed_to_me' | 'i_owe' | 'settled' {
+  const rounded = roundCents(net);
+  if (rounded > 0) return 'owed_to_me';
+  if (rounded < 0) return 'i_owe';
+  return 'settled';
+}
+
+export function formatMoney(amount: number, currency: CurrencyCode): string {
+  const rounded = roundCents(amount);
+  const formatted = rounded.toLocaleString('ru-RU', {
+    minimumFractionDigits: Number.isInteger(rounded) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  const sym = CURRENCIES.find((c) => c.code === currency)?.code ?? currency;
+  return `${formatted} ${sym}`;
+}
+
+export function formatMoneyFixed2(amount: number, currency: CurrencyCode): string {
+  const rounded = roundCents(amount);
+  const formatted = rounded.toLocaleString('ru-RU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${formatted} ${currency}`;
+}
+
+export function computePersonBalances(
+  people: Person[],
+  transactions: DebtTransaction[],
+  baseCurrency: CurrencyCode,
+  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD
+): PersonBalanceSummary[] {
+  return people.map((person) => {
+    const personTxs = transactions.filter((t) => t.personId === person.id);
+    const currencyMap = new Map<CurrencyCode, number>();
+
+    let lastActivityDate = '';
+    for (const tx of personTxs) {
+      const prev = currencyMap.get(tx.currency) ?? 0;
+      const next = roundCents(prev + getTransactionSignedDelta(tx.type, tx.amount));
+      currencyMap.set(tx.currency, next);
+      if (!lastActivityDate || tx.date > lastActivityDate) {
+        lastActivityDate = tx.date;
+      }
+    }
+
+    const byCurrency: CurrencyBalance[] = [];
+    let totalInBase = 0;
+
+    for (const [currency, net] of currencyMap.entries()) {
+      const roundedNet = roundCents(net);
+      if (roundedNet !== 0) {
+        byCurrency.push({
+          currency,
+          net: roundedNet,
+          direction: getDirection(roundedNet),
+          absAmount: Math.abs(roundedNet),
+        });
+        totalInBase = roundCents(
+          totalInBase + convertCurrency(roundedNet, currency, baseCurrency, rates)
+        );
+      }
+    }
+
+    byCurrency.sort((a, b) => b.absAmount - a.absAmount);
+
+    return {
+      person,
+      byCurrency,
+      totalInBase,
+      overallDirection: getDirection(totalInBase),
+      transactionCount: personTxs.length,
+      lastActivityDate,
+    };
+  });
+}
+
+export function computeTotalsByDirection(
+  summaries: PersonBalanceSummary[],
+  baseCurrency: CurrencyCode,
+  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD
+): {
+  owedToMeByCurrency: { currency: CurrencyCode; amount: number }[];
+  iOweByCurrency: { currency: CurrencyCode; amount: number }[];
+  totalOwedToMeInBase: number;
+  totalIOweInBase: number;
+  netBalanceInBase: number;
+} {
+  const owedMap = new Map<CurrencyCode, number>();
+  const iOweMap = new Map<CurrencyCode, number>();
+
+  for (const s of summaries) {
+    for (const bal of s.byCurrency) {
+      if (bal.net > 0) {
+        owedMap.set(bal.currency, roundCents((owedMap.get(bal.currency) ?? 0) + bal.net));
+      } else if (bal.net < 0) {
+        iOweMap.set(bal.currency, roundCents((iOweMap.get(bal.currency) ?? 0) + bal.absAmount));
+      }
+    }
+  }
+
+  const owedToMeByCurrency = Array.from(owedMap.entries())
+    .map(([currency, amount]) => ({ currency, amount }))
+    .filter((x) => x.amount > 0);
+  const iOweByCurrency = Array.from(iOweMap.entries())
+    .map(([currency, amount]) => ({ currency, amount }))
+    .filter((x) => x.amount > 0);
+
+  const totalOwedToMeInBase = roundCents(
+    owedToMeByCurrency.reduce(
+      (sum, item) => sum + convertCurrency(item.amount, item.currency, baseCurrency, rates),
+      0
+    )
+  );
+
+  const totalIOweInBase = roundCents(
+    iOweByCurrency.reduce(
+      (sum, item) => sum + convertCurrency(item.amount, item.currency, baseCurrency, rates),
+      0
+    )
+  );
+
+  return {
+    owedToMeByCurrency,
+    iOweByCurrency,
+    totalOwedToMeInBase,
+    totalIOweInBase,
+    netBalanceInBase: roundCents(totalOwedToMeInBase - totalIOweInBase),
+  };
+}
+
+export function computePeriodSummary(
+  people: Person[],
+  transactions: DebtTransaction[],
+  startDate: string,
+  endDate: string,
+  currencyFilter: CurrencyCode | 'ALL'
+): PeriodPersonCurrencyRow[] {
+  const allTimeMap = new Map<string, number>();
+  for (const tx of transactions) {
+    if (currencyFilter !== 'ALL' && tx.currency !== currencyFilter) continue;
+    const key = `${tx.personId}__${tx.currency}`;
+    allTimeMap.set(
+      key,
+      roundCents((allTimeMap.get(key) ?? 0) + getTransactionSignedDelta(tx.type, tx.amount))
+    );
+  }
+
+  const periodMap = new Map<
+    string,
+    {
+      personId: string;
+      currency: CurrencyCode;
+      takenByPerson: number;
+      returnedByPerson: number;
+      iBorrowed: number;
+      iReturned: number;
+      periodNet: number;
+    }
+  >();
+
+  for (const tx of transactions) {
+    if (currencyFilter !== 'ALL' && tx.currency !== currencyFilter) continue;
+    if (startDate && tx.date < startDate) continue;
+    if (endDate && tx.date > endDate) continue;
+
+    const key = `${tx.personId}__${tx.currency}`;
+    const existing = periodMap.get(key) ?? {
+      personId: tx.personId,
+      currency: tx.currency,
+      takenByPerson: 0,
+      returnedByPerson: 0,
+      iBorrowed: 0,
+      iReturned: 0,
+      periodNet: 0,
+    };
+
+    if (tx.type === 'lent') {
+      existing.takenByPerson = roundCents(existing.takenByPerson + tx.amount);
+    } else if (tx.type === 'returned_to_me') {
+      existing.returnedByPerson = roundCents(existing.returnedByPerson + tx.amount);
+    } else if (tx.type === 'i_borrowed') {
+      existing.iBorrowed = roundCents(existing.iBorrowed + tx.amount);
+    } else if (tx.type === 'i_returned') {
+      existing.iReturned = roundCents(existing.iReturned + tx.amount);
+    }
+
+    existing.periodNet = roundCents(
+      existing.periodNet + getTransactionSignedDelta(tx.type, tx.amount)
+    );
+    periodMap.set(key, existing);
+  }
+
+  const personById = new Map(people.map((p) => [p.id, p]));
+  const rows: PeriodPersonCurrencyRow[] = [];
+
+  for (const [key, item] of periodMap.entries()) {
+    const person = personById.get(item.personId);
+    if (!person) continue;
+    rows.push({
+      person,
+      currency: item.currency,
+      takenByPerson: item.takenByPerson,
+      returnedByPerson: item.returnedByPerson,
+      iBorrowed: item.iBorrowed,
+      iReturned: item.iReturned,
+      periodNet: item.periodNet,
+      currentOverallNet: allTimeMap.get(key) ?? 0,
+    });
+  }
+
+  rows.sort((a, b) => Math.abs(b.takenByPerson) - Math.abs(a.takenByPerson));
+  return rows;
+}
+
+export function computeCategoryStats(
+  transactions: DebtTransaction[],
+  categories: Category[],
+  baseCurrency: CurrencyCode,
+  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD,
+  typeFilter: 'lent' | 'all_debts' = 'lent'
+): CategoryStatItem[] {
+  const relevant = transactions.filter((t) =>
+    typeFilter === 'lent' ? t.type === 'lent' : t.type === 'lent' || t.type === 'i_borrowed'
+  );
+
+  const totals = new Map<string, { total: number; count: number }>();
+  let grandTotal = 0;
+
+  for (const tx of relevant) {
+    const inBase = convertCurrency(tx.amount, tx.currency, baseCurrency, rates);
+    const prev = totals.get(tx.categoryId) ?? { total: 0, count: 0 };
+    totals.set(tx.categoryId, {
+      total: roundCents(prev.total + inBase),
+      count: prev.count + 1,
+    });
+    grandTotal = roundCents(grandTotal + inBase);
+  }
+
+  return categories
+    .map((category) => {
+      const stat = totals.get(category.id) ?? { total: 0, count: 0 };
+      return {
+        category,
+        totalInBase: stat.total,
+        count: stat.count,
+        percentage: grandTotal > 0 ? roundCents((stat.total / grandTotal) * 100) : 0,
+      };
+    })
+    .filter((item) => item.count > 0)
+    .sort((a, b) => b.totalInBase - a.totalInBase);
+}
+
+export function computePeopleStats(
+  people: Person[],
+  transactions: DebtTransaction[],
+  baseCurrency: CurrencyCode,
+  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD
+): PersonStatItem[] {
+  return people
+    .map((person) => {
+      const txs = transactions.filter((t) => t.personId === person.id);
+      let totalLentInBase = 0;
+      let totalReturnedInBase = 0;
+      let netInBase = 0;
+
+      for (const tx of txs) {
+        const inBase = convertCurrency(tx.amount, tx.currency, baseCurrency, rates);
+        if (tx.type === 'lent') totalLentInBase = roundCents(totalLentInBase + inBase);
+        if (tx.type === 'returned_to_me') totalReturnedInBase = roundCents(totalReturnedInBase + inBase);
+        netInBase = roundCents(
+          netInBase +
+            convertCurrency(getTransactionSignedDelta(tx.type, tx.amount), tx.currency, baseCurrency, rates)
+        );
+      }
+
+      return {
+        person,
+        totalLentInBase,
+        totalReturnedInBase,
+        netInBase,
+      };
+    })
+    .filter((s) => s.totalLentInBase > 0 || s.totalReturnedInBase > 0 || s.netInBase !== 0)
+    .sort((a, b) => Math.abs(b.netInBase) - Math.abs(a.netInBase));
+}
+
+export function normalizeTelegramHandle(raw: string): string {
+  return raw.trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@+/, '');
+}
+
+export function buildTelegramReminderUrl(telegram: string, message: string): string | null {
+  const handle = normalizeTelegramHandle(telegram);
+  const encoded = encodeURIComponent(message);
+  if (handle) {
+    return `https://t.me/${handle}?text=${encoded}`;
+  }
+  return `https://t.me/share/url?url=${encodeURIComponent(' ')}&text=${encoded}`;
+}
+
+export function buildWhatsAppReminderUrl(phone: string, message: string): string | null {
+  const digits = phone.replace(/[^\d]/g, '');
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildReminderMessage(
+  summary: PersonBalanceSummary,
+  pendingSchedules: RepaymentSchedule[] = []
+): string {
+  const firstName = summary.person.name.split(' ')[0] || summary.person.name;
+  if (summary.byCurrency.length === 0) {
+    return `Привет, ${firstName}! По нашим расчётам сейчас всё в нулях.`;
+  }
+
+  const owedToMe = summary.byCurrency.filter((b) => b.net > 0);
+  const iOwe = summary.byCurrency.filter((b) => b.net < 0);
+
+  const parts: string[] = [];
+  if (owedToMe.length > 0) {
+    const list = owedToMe.map((b) => formatMoney(b.absAmount, b.currency)).join(', ');
+    parts.push(`Напоминаю про долг: ${list}`);
+  }
+  if (iOwe.length > 0) {
+    const list = iOwe.map((b) => formatMoney(b.absAmount, b.currency)).join(', ');
+    parts.push(`С моей стороны я должен: ${list}`);
+  }
+
+  const nextSchedule = pendingSchedules
+    .filter((s) => s.personId === summary.person.id && s.status === 'pending')
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+
+  const scheduleLine = nextSchedule
+    ? ` Плановый срок возврата — ${nextSchedule.dueDate}.`
+    : '';
+
+  return `Привет, ${firstName}! ${parts.join('. ')}.${scheduleLine} Буду рад(а) закрыть при возможности.`;
+}
+
+export function generateSafeId(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${prefix}_${Date.now().toString(36)}_${rand}`;
+}
