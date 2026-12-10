@@ -171,19 +171,19 @@ export function RatesPanel({
   const [fiatTo, setFiatTo] = useState<string>('BYN');
   const [fiatCopied, setFiatCopied] = useState<boolean>(false);
 
-  // Crypto quote currency selection (persisted, defaulted to RUB)
+  // Crypto quote currency selection (persisted, defaulted to BYN)
   const [cryptoQuote, setCryptoQuote] = useState<CryptoQuoteCode>(() => {
     try {
-      const saved = localStorage.getItem('dolgo_crypto_quote') as CryptoQuoteCode;
-      if (saved && ['RUB', 'BYN', 'USD', 'EUR'].includes(saved)) return saved;
+      const saved = localStorage.getItem('dolgo_crypto_quote_v2') as CryptoQuoteCode;
+      if (saved && ['BYN', 'RUB', 'USD', 'EUR'].includes(saved)) return saved;
     } catch {}
-    return 'RUB';
+    return 'BYN';
   });
 
   const handleSelectCryptoQuote = (quote: CryptoQuoteCode) => {
     setCryptoQuote(quote);
     try {
-      localStorage.setItem('dolgo_crypto_quote', quote);
+      localStorage.setItem('dolgo_crypto_quote_v2', quote);
     } catch {}
   };
 
@@ -193,7 +193,7 @@ export function RatesPanel({
   );
   const [cryptoCalcAmount, setCryptoCalcAmount] = useState<number>(1);
   const [cryptoCalcAsset, setCryptoCalcAsset] = useState<string>('BTC');
-  const [cryptoCalcFiat, setCryptoCalcFiat] = useState<string>('RUB');
+  const [cryptoCalcFiat, setCryptoCalcFiat] = useState<string>('BYN');
   const [cryptoCopied, setCryptoCopied] = useState<boolean>(false);
 
   // Available currencies for calculator dropdowns
@@ -373,7 +373,7 @@ export function RatesPanel({
                   {allFiatOptions.map((code) => {
                     const match = KNOWN_FIAT_CATALOG.find((k) => k.code === code);
                     return (
-                      <option key={code} value={code} className="bg-slate-900 text-white">
+                      <option key={code} value={code} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">
                         {code} {match ? `— ${match.name}` : ''}
                       </option>
                     );
@@ -410,7 +410,7 @@ export function RatesPanel({
                   {allFiatOptions.map((code) => {
                     const match = KNOWN_FIAT_CATALOG.find((k) => k.code === code);
                     return (
-                      <option key={code} value={code} className="bg-slate-900 text-white">
+                      <option key={code} value={code} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">
                         {code} {match ? `— ${match.name}` : ''}
                       </option>
                     );
@@ -567,7 +567,7 @@ export function RatesPanel({
                   {allCryptoOptions.map((sym) => {
                     const match = KNOWN_CRYPTO_CATALOG.find((k) => k.symbol === sym);
                     return (
-                      <option key={sym} value={sym} className="bg-slate-900 text-white">
+                      <option key={sym} value={sym} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">
                         {sym} {match ? `(${match.name})` : ''}
                       </option>
                     );
@@ -590,14 +590,14 @@ export function RatesPanel({
                   className="w-full min-h-[44px] px-3 py-2 text-sm font-semibold glass-input rounded-xl text-slate-900 dark:text-white cursor-pointer"
                 >
                   {CRYPTO_QUOTE_OPTIONS.map((opt) => (
-                    <option key={opt.code} value={opt.code} className="bg-slate-900 text-white">
+                    <option key={opt.code} value={opt.code} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">
                       {opt.symbol} {opt.label}
                     </option>
                   ))}
                   {allFiatOptions
                     .filter((c) => !CRYPTO_QUOTE_OPTIONS.some((o) => o.code === c))
                     .map((code) => (
-                      <option key={code} value={code} className="bg-slate-900 text-white">
+                      <option key={code} value={code} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">
                         {code}
                       </option>
                     ))}

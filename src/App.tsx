@@ -1017,7 +1017,7 @@ export default function App() {
 
               {/* Cloud / Firebase Status */}
               {user ? (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs glass-control rounded-full text-slate-800 dark:text-slate-100 max-w-[150px] sm:max-w-[220px]">
+                <div className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 text-xs glass-control rounded-full text-slate-800 dark:text-slate-100 max-w-[150px] sm:max-w-[220px]">
                   <Cloud className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                   <span className="hidden sm:inline truncate text-[11px]">
                     {user.displayName || user.email}
@@ -1074,7 +1074,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-3 sm:pt-6 pb-24 sm:py-8 space-y-5 sm:space-y-6">
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+68px)] sm:pt-[calc(env(safe-area-inset-top,0px)+88px)] pb-[calc(env(safe-area-inset-bottom,0px)+96px)] sm:pb-12 space-y-5 sm:space-y-6">
 
           {!isOnline && (
             <div className="p-3 text-xs glass-panel border-amber-400/50 text-amber-800 dark:text-amber-200 rounded-2xl flex items-center gap-2.5">

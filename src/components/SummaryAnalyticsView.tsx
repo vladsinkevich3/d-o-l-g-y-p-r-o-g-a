@@ -205,27 +205,32 @@ export function SummaryAnalyticsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <input
-            type="date"
-            aria-label="Начало периода"
-            value={startDate}
-            onChange={(e) => {
-              setPreset('custom');
-              setStartDate(e.target.value);
-            }}
-            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
-          />
-          <span className="text-xs text-slate-400">—</span>
-          <input
-            type="date"
-            aria-label="Конец периода"
-            value={endDate}
-            onChange={(e) => {
-              setPreset('custom');
-              setEndDate(e.target.value);
-            }}
-            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
-          />
+          <label className="flex flex-col justify-center px-3 py-1 min-h-[42px] sm:min-h-0 glass-input rounded-xl cursor-pointer">
+            <span className="text-[10px] leading-none text-slate-500 dark:text-slate-400">От</span>
+            <input
+              type="date"
+              aria-label="Начало периода"
+              value={startDate}
+              onChange={(e) => {
+                setPreset('custom');
+                setStartDate(e.target.value);
+              }}
+              className="bg-transparent text-xs font-mono-num text-slate-900 dark:text-white focus:outline-none p-0 mt-0.5"
+            />
+          </label>
+          <label className="flex flex-col justify-center px-3 py-1 min-h-[42px] sm:min-h-0 glass-input rounded-xl cursor-pointer">
+            <span className="text-[10px] leading-none text-slate-500 dark:text-slate-400">До</span>
+            <input
+              type="date"
+              aria-label="Конец периода"
+              value={endDate}
+              onChange={(e) => {
+                setPreset('custom');
+                setEndDate(e.target.value);
+              }}
+              className="bg-transparent text-xs font-mono-num text-slate-900 dark:text-white focus:outline-none p-0 mt-0.5"
+            />
+          </label>
           <select
             aria-label="Валюта отчёта"
             value={currencyFilter}

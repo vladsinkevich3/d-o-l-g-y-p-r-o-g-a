@@ -565,6 +565,9 @@ export function PeopleCategoriesView({
                     <p>
                       2. Выберите <span className="font-semibold">«На экран Домой»</span> → нажмите <span className="font-semibold">«Добавить»</span>.
                     </p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      Если на уже добавленной иконке сверху осталась светлая полоса, удалите старый ярлык и добавьте его заново.
+                    </p>
                   </>
                 ) : (
                   <>

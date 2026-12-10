@@ -236,21 +236,31 @@ export function TransactionsView({
           ))}
         </select>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="date"
-            aria-label="Дата с"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="w-full min-h-[42px] sm:min-h-0 px-2.5 py-2 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
-          />
-          <input
-            type="date"
-            aria-label="Дата по"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="w-full min-h-[42px] sm:min-h-0 px-2.5 py-2 text-xs font-mono-num glass-input rounded-xl text-slate-900 dark:text-white"
-          />
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col justify-center px-2.5 py-1 min-h-[44px] sm:min-h-0 glass-input rounded-xl cursor-pointer">
+            <span className="text-[10px] leading-none text-slate-500 dark:text-slate-400">
+              Дата от
+            </span>
+            <input
+              type="date"
+              aria-label="Дата с"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="w-full bg-transparent text-xs font-mono-num text-slate-900 dark:text-white focus:outline-none p-0 mt-0.5"
+            />
+          </label>
+          <label className="flex flex-col justify-center px-2.5 py-1 min-h-[44px] sm:min-h-0 glass-input rounded-xl cursor-pointer">
+            <span className="text-[10px] leading-none text-slate-500 dark:text-slate-400">
+              Дата до
+            </span>
+            <input
+              type="date"
+              aria-label="Дата по"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="w-full bg-transparent text-xs font-mono-num text-slate-900 dark:text-white focus:outline-none p-0 mt-0.5"
+            />
+          </label>
         </div>
       </div>
 
@@ -270,12 +280,21 @@ export function TransactionsView({
       {/* List: mobile cards (< md) + desktop table (>= md) */}
       <div className="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
+          <div className="p-10 text-center space-y-3">
             <p className="text-sm text-slate-500 dark:text-slate-400">
               {transactions.length === 0
                 ? 'История транзакций пуста.'
                 : 'По выбранным фильтрам ничего не найдено.'}
             </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="min-h-[38px] px-4 py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full"
+              >
+                Сбросить фильтры
+              </button>
+            )}
           </div>
         ) : (
           <>
