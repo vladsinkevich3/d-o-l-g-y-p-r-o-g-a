@@ -553,28 +553,32 @@ export function getGlassSurfaceCssVars(
   isDark: boolean
 ): Record<string, string> {
   const alpha = clampGlassOpacity(glassOpacity);
-  const hoverAlpha = Math.min(0.92, alpha + 0.12);
-  const strongAlpha = Math.min(0.94, alpha + 0.20);
-  const subtleAlpha = Math.max(0.10, alpha - 0.16);
-  const blurPx = Math.round(16 + (1 - alpha) * 18); // lighter glass gets richer refraction blur
+  const hoverAlpha = Math.min(0.88, alpha + 0.11);
+  const strongAlpha = Math.min(0.92, alpha + 0.18);
+  const blurPx = Math.round(20 + (1 - alpha) * 18); // lighter glass gets richer refraction blur
 
   if (isDark) {
     return {
-      '--lg-surface': `rgba(18, 25, 40, ${alpha.toFixed(2)})`,
-      '--lg-surface-hover': `rgba(26, 35, 54, ${hoverAlpha.toFixed(2)})`,
-      '--lg-surface-strong': `rgba(14, 20, 34, ${strongAlpha.toFixed(2)})`,
-      '--lg-surface-subtle': `rgba(14, 20, 34, ${subtleAlpha.toFixed(2)})`,
-      '--lg-segment-active': `rgba(255, 255, 255, ${(0.12 + alpha * 0.08).toFixed(2)})`,
+      '--lg-surface': `rgba(17, 23, 38, ${alpha.toFixed(2)})`,
+      '--lg-surface-hover': `rgba(26, 35, 56, ${hoverAlpha.toFixed(2)})`,
+      '--lg-surface-strong': `rgba(13, 18, 30, ${strongAlpha.toFixed(2)})`,
+      '--lg-surface-subtle': `rgba(255, 255, 255, ${(0.045 + alpha * 0.06).toFixed(3)})`,
+      '--lg-segment-active': `rgba(255, 255, 255, ${(0.14 + alpha * 0.08).toFixed(2)})`,
       '--lg-blur': `${blurPx}px`,
     };
   }
 
+  const lightAlpha = Math.min(0.84, alpha + 0.10);
+  const lightHover = Math.min(0.92, lightAlpha + 0.12);
+  const lightStrong = Math.min(0.94, lightAlpha + 0.20);
+  const lightSubtle = Math.max(0.22, alpha - 0.02);
+
   return {
-    '--lg-surface': `rgba(255, 255, 255, ${alpha.toFixed(2)})`,
-    '--lg-surface-hover': `rgba(255, 255, 255, ${hoverAlpha.toFixed(2)})`,
-    '--lg-surface-strong': `rgba(255, 255, 255, ${strongAlpha.toFixed(2)})`,
-    '--lg-surface-subtle': `rgba(255, 255, 255, ${subtleAlpha.toFixed(2)})`,
-    '--lg-segment-active': `rgba(255, 255, 255, ${Math.min(0.96, alpha + 0.34).toFixed(2)})`,
+    '--lg-surface': `rgba(255, 255, 255, ${lightAlpha.toFixed(2)})`,
+    '--lg-surface-hover': `rgba(255, 255, 255, ${lightHover.toFixed(2)})`,
+    '--lg-surface-strong': `rgba(255, 255, 255, ${lightStrong.toFixed(2)})`,
+    '--lg-surface-subtle': `rgba(255, 255, 255, ${lightSubtle.toFixed(2)})`,
+    '--lg-segment-active': `rgba(255, 255, 255, ${Math.min(0.96, lightAlpha + 0.36).toFixed(2)})`,
     '--lg-blur': `${blurPx}px`,
   };
 }
@@ -587,8 +591,12 @@ export function getThemeCssVars(
 ): Record<string, string> {
   const palette = getThemePalette(id, customThemes);
   const mode = isDark ? palette.dark : palette.light;
+  const accentRgb = hexToRgb(mode.accent);
+  const chartRgb = hexToRgb(mode.chartPrimary);
   return {
     '--app-accent': mode.accent,
+    '--app-accent-rgb': `${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}`,
+    '--app-chart-rgb': `${chartRgb.r}, ${chartRgb.g}, ${chartRgb.b}`,
     '--app-accent-hover': mode.accentHover,
     '--app-accent-fg': mode.accentFg,
     '--app-accent-soft': mode.accentSoft,

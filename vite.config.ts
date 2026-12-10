@@ -27,8 +27,8 @@ export default defineConfig(() => {
           short_name: 'Долгомер',
           description:
             'Минималистичный трекер долгов с мультивалютностью, напоминаниями в мессенджерах, графиком возвратов, статистикой и синхронизацией.',
-          theme_color: '#eef4fa',
-          background_color: '#eef4fa',
+          theme_color: '#060c16',
+          background_color: '#060c16',
           display: 'standalone',
           start_url: './',
           scope: './',

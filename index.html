@@ -5,11 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Долгомер — Учёт долгов и возвратов</title>
     <meta name="description" content="Минималистичный трекер долгов с мультивалютностью, напоминаниями в мессенджерах, графиком возвратов, статистикой, экспортом в Excel и синхронизацией с Firebase." />
-    <meta name="theme-color" content="#eef4fa" />
+    <meta id="theme-color-meta" name="theme-color" content="#060c16" />
+    <meta name="theme-color" content="#e8f2fc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#060c16" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Долгомер" />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('balans_theme_mode_v2') || 'system';
+          var sysDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = mode === 'dark' || (mode !== 'light' && sysDark);
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+          var bg = isDark ? '#060c16' : '#e8f2fc';
+          root.style.backgroundColor = bg;
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i++) {
+            metas[i].setAttribute('content', bg);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png" />

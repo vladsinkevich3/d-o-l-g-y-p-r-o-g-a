@@ -17,7 +17,7 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
-import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { motion, MotionConfig } from 'motion/react';
 import { OverviewView } from './components/OverviewView';
 import { RatesView } from './components/RatesView';
 import { RatesPanelProps } from './components/RatesPanel';
@@ -355,9 +355,13 @@ export default function App() {
     for (const [prop, val] of Object.entries(cssVars)) {
       root.style.setProperty(prop, val);
     }
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme && cssVars['--app-canvas']) {
-      metaTheme.setAttribute('content', cssVars['--app-canvas']);
+    root.style.colorScheme = isDark ? 'dark' : 'light';
+    if (cssVars['--app-canvas']) {
+      root.style.backgroundColor = cssVars['--app-canvas'];
+      document.body.style.backgroundColor = cssVars['--app-canvas'];
+      document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+        meta.setAttribute('content', cssVars['--app-canvas']);
+      });
     }
     try {
       localStorage.setItem(LS_KEYS.themeMode, themeMode);
@@ -458,12 +462,13 @@ export default function App() {
     }
   };
 
-  // Auto-refresh exchange rates on load & every 6 hours when enabled
+  // Auto-refresh exchange rates on load & every 6 hours when enabled (also upgrade legacy sources to myfin.by)
   useEffect(() => {
     if (!autoUpdateRates) return;
     const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
     const lastMs = ratesUpdatedAt ? Date.parse(ratesUpdatedAt) : 0;
-    if (!lastMs || Date.now() - lastMs > SIX_HOURS_MS) {
+    const needsMyfinUpgrade = !ratesSource.toLowerCase().includes('myfin');
+    if (!lastMs || Date.now() - lastMs > SIX_HOURS_MS || needsMyfinUpgrade) {
       void handleRefreshRates(true);
     }
     const timer = setInterval(() => {
@@ -1094,14 +1099,12 @@ export default function App() {
             </div>
           )}
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10, scale: 0.995 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.995 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 32, mass: 0.85 }}
-            >
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
               {activeTab === 'overview' && (
                 <OverviewView
                   summaries={summaries}
@@ -1189,8 +1192,7 @@ export default function App() {
                   onDeleteCategory={handleDeleteCategory}
                 />
               )}
-            </motion.div>
-          </AnimatePresence>
+          </motion.div>
         </main>
 
         {/* Mobile Floating Liquid Glass Bottom Dock */}
@@ -1198,7 +1200,7 @@ export default function App() {
           aria-label="Мобильная навигация"
           className="md:hidden fixed bottom-2.5 inset-x-3 z-40 pb-[env(safe-area-inset-bottom)] pointer-events-none"
         >
-          <div className="glass-dock pointer-events-auto rounded-[26px] grid grid-cols-6 p-1 h-14 max-w-md mx-auto">
+          <div className="glass-dock pointer-events-auto rounded-[28px] grid grid-cols-6 p-1.5 h-[58px] max-w-md mx-auto">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -1207,7 +1209,7 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-medium rounded-[20px] transition-colors ${
+                  className={`relative flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-medium rounded-[21px] transition-colors ${
                     active
                       ? 'text-accent font-semibold'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1216,8 +1218,8 @@ export default function App() {
                   {active && (
                     <motion.span
                       layoutId="mobile-nav-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 glass-segment-active rounded-[20px]"
+                      transition={{ type: 'spring', stiffness: 460, damping: 35, mass: 0.78 }}
+                      className="absolute inset-0 glass-segment-active rounded-[21px]"
                     />
                   )}
                   <Icon className="relative z-10 w-[17px] h-[17px]" />

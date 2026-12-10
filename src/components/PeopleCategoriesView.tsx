@@ -282,13 +282,13 @@ export function PeopleCategoriesView({
               type="button"
               onClick={() => onToggleDisableFloating?.(!disableFloating)}
               aria-pressed={disableFloating}
-              className={`min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-full transition-all ${
+              className={`min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-full whitespace-nowrap shrink-0 transition-all ${
                 disableFloating
                   ? 'glass-segment-active text-slate-900 dark:text-white font-semibold border border-accent'
                   : 'glass-control text-slate-600 dark:text-slate-400'
               }`}
             >
-              {disableFloating ? 'Включено (без плавания)' : 'Выключено'}
+              {disableFloating ? 'Включено' : 'Выключено'}
             </button>
           </div>
 

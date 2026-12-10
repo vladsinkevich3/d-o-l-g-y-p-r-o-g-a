@@ -42,18 +42,18 @@ export const KNOWN_FIAT_CATALOG: { code: string; name: string }[] = [
 
 export const EXTENDED_FIAT_DEFAULTS_TO_USD: Record<string, number> = {
   USD: 1,
-  BYN: 0.33003,
-  EUR: 1.08,
-  RUB: 0.0102,
-  PLN: 0.25,
-  GBP: 1.27,
-  CNY: 0.138,
+  BYN: 0.3302946,
+  EUR: 1.086834,
+  RUB: 0.0121089,
+  PLN: 0.2442231,
+  GBP: 1.302517,
+  CNY: 0.1497027,
   TRY: 0.0285,
-  KZT: 0.00195,
-  CHF: 1.13,
+  KZT: 0.002131,
+  CHF: 1.170003,
   AED: 0.2723,
   GEL: 0.365,
-  CZK: 0.042,
+  CZK: 0.0444207,
 };
 
 export const DEFAULT_CUSTOM_FIAT_ROWS: CustomFiatRow[] = [
@@ -279,7 +279,7 @@ export function parseUsdRatesToBaseUsd(
     const rawVal = rawRates[c.code] ?? rawRates[c.code.toLowerCase()];
     const num = Number(rawVal);
     if (Number.isFinite(num) && num > 0) {
-      result[c.code] = roundRate(1 / num);
+      result[c.code] = storePreciseRate(1 / num);
       matchedCount += 1;
     }
   }
@@ -299,7 +299,7 @@ export function parseExtendedFiatRates(
     if (!/^[A-Z]{2,5}$/.test(code) || code === 'USD') continue;
     const num = Number(v);
     if (Number.isFinite(num) && num > 0) {
-      next[code] = roundRate(1 / num);
+      next[code] = storePreciseRate(1 / num);
     }
   }
   return next;
@@ -318,8 +318,127 @@ export function parseCryptoUsdFromCurrencyApi(
     const rawVal = rawUsdMap[upper.toLowerCase()] ?? rawUsdMap[upper];
     const perUsd = Number(rawVal);
     if (Number.isFinite(perUsd) && perUsd > 0) {
-      next[upper] = roundRate(1 / perUsd);
+      next[upper] = storePreciseRate(1 / perUsd);
     }
+  }
+  return next;
+}
+
+function stripTags(raw: string): string {
+  return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function parseLocalizedNumber(raw: string): number {
+  const cleaned = raw.replace(/[\s\u00A0]+/g, '').replace(',', '.');
+  const match = cleaned.match(/-?\d+(?:\.\d+)?/);
+  if (!match) return NaN;
+  return Number(match[0]);
+}
+
+/**
+ * Parses HTML from https://myfin.by/bank/kursy_valjut_nbrb into:
+ * `perUnitByn` -> USD-normalized `1 CODE in USD` map.
+ * Each row has [Currency name, Rate today, Rate tomorrow, Code, Units].
+ */
+export function parseMyfinNbrbHtml(
+  html: string,
+  fallback: Record<string, number> = EXTENDED_FIAT_DEFAULTS_TO_USD
+): { extendedFiat: Record<string, number>; matchedCount: number } | null {
+  if (!html || typeof html !== 'string') return null;
+  const rowMatches = html.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi);
+  if (!rowMatches || rowMatches.length === 0) return null;
+
+  const bynPerUnit: Record<string, number> = {};
+  for (const rowHtml of rowMatches) {
+    const tdMatches = [...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)];
+    if (tdMatches.length < 5) continue;
+    const rateText = stripTags(tdMatches[1][1]);
+    const codeText = stripTags(tdMatches[3][1]).toUpperCase();
+    const unitsText = stripTags(tdMatches[4][1]);
+
+    if (!/^[A-Z]{3}$/.test(codeText)) continue;
+    const rateVal = parseLocalizedNumber(rateText);
+    const unitsVal = parseLocalizedNumber(unitsText);
+    if (Number.isFinite(rateVal) && rateVal > 0 && Number.isFinite(unitsVal) && unitsVal > 0) {
+      bynPerUnit[codeText] = rateVal / unitsVal;
+    }
+  }
+
+  const usdToByn = bynPerUnit.USD;
+  if (!Number.isFinite(usdToByn) || usdToByn <= 0) return null;
+
+  const next: Record<string, number> = {
+    ...fallback,
+    USD: 1,
+    BYN: storePreciseRate(1 / usdToByn),
+  };
+
+  let matchedCount = 1; // USD + BYN
+  for (const [code, bynVal] of Object.entries(bynPerUnit)) {
+    if (code === 'USD' || code === 'BYN') continue;
+    next[code] = storePreciseRate(bynVal / usdToByn);
+    matchedCount += 1;
+  }
+
+  return matchedCount >= 3 ? { extendedFiat: next, matchedCount } : null;
+}
+
+/**
+ * Parses HTML from https://myfin.by/crypto-rates into symbol -> USD price map.
+ */
+export function parseMyfinCryptoHtml(html: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!html || typeof html !== 'string') return out;
+
+  const chunks = html.split(/products-table__body-item["'\s]/i).slice(1);
+  for (const chunk of chunks) {
+    const symMatch = chunk.match(/class="crypto__abbr"[^>]*>([^<]+)</i);
+    const priceMatch = chunk.match(/--cost"[^>]*>[\s\S]*?class="accent"[^>]*>([^<]+)</i);
+    if (!symMatch || !priceMatch) continue;
+    const symbol = symMatch[1].trim().toUpperCase();
+    const usdPrice = parseLocalizedNumber(priceMatch[1]);
+    if (/^[A-Z0-9]{2,10}$/.test(symbol) && Number.isFinite(usdPrice) && usdPrice > 0) {
+      out[symbol] = storePreciseRate(usdPrice);
+    }
+  }
+  return out;
+}
+
+/**
+ * Parses official NBRB JSON (https://api.nbrb.by/exrates/rates?periodicity=0) as seamless Belarus mirror
+ * if myfin.by HTML is temporarily unreachable.
+ */
+export function parseNbrbApiRates(
+  rows: unknown,
+  fallback: Record<string, number> = EXTENDED_FIAT_DEFAULTS_TO_USD
+): Record<string, number> | null {
+  if (!Array.isArray(rows)) return null;
+  const bynPerUnit: Record<string, number> = {};
+  for (const item of rows) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as {
+      Cur_Abbreviation?: unknown;
+      Cur_Scale?: unknown;
+      Cur_OfficialRate?: unknown;
+    };
+    const code = typeof rec.Cur_Abbreviation === 'string' ? rec.Cur_Abbreviation.toUpperCase() : '';
+    const scale = Number(rec.Cur_Scale);
+    const rate = Number(rec.Cur_OfficialRate);
+    if (/^[A-Z]{3}$/.test(code) && scale > 0 && rate > 0) {
+      bynPerUnit[code] = rate / scale;
+    }
+  }
+  const usdToByn = bynPerUnit.USD;
+  if (!usdToByn || usdToByn <= 0) return null;
+
+  const next: Record<string, number> = {
+    ...fallback,
+    USD: 1,
+    BYN: storePreciseRate(1 / usdToByn),
+  };
+  for (const [code, bynVal] of Object.entries(bynPerUnit)) {
+    if (code === 'USD' || code === 'BYN') continue;
+    next[code] = storePreciseRate(bynVal / usdToByn);
   }
   return next;
 }
@@ -338,7 +457,7 @@ export async function fetchLatestExchangeRates(
 }> {
   const tryFetchJson = async (url: string): Promise<unknown> => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6500);
+    const timer = setTimeout(() => controller.abort(), 7000);
     try {
       const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -348,72 +467,157 @@ export async function fetchLatestExchangeRates(
     }
   };
 
+  const tryFetchText = async (url: string): Promise<string> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7500);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   let coreRates: ExchangeRates | null = null;
   let extendedFiat: Record<string, number> = { ...fallbackExtendedFiat, ...fallback, USD: 1 };
   let cryptoRates: Record<string, number> = { ...fallbackCrypto };
+  const myfinFetchedCodes = new Set<string>();
+  const myfinCryptoMatched = new Set<string>();
   let source = '';
 
-  // Primary fiat: open.er-api.com (CORS enabled)
+  // 1. Primary source requested by user: https://myfin.by/
   try {
-    const data = (await tryFetchJson('https://open.er-api.com/v6/latest/USD')) as {
-      result?: string;
-      rates?: Record<string, unknown>;
-    };
-    const parsed = parseUsdRatesToBaseUsd(data?.rates, fallback);
-    if (parsed) {
-      coreRates = parsed;
-      extendedFiat = parseExtendedFiatRates(data?.rates, extendedFiat);
-      source = 'open.er-api.com';
+    const [nbrbHtml, cryptoHtml] = await Promise.all([
+      tryFetchText('https://myfin.by/bank/kursy_valjut_nbrb'),
+      tryFetchText('https://myfin.by/crypto-rates').catch(() => ''),
+    ]);
+
+    const parsedMyfinFiat = parseMyfinNbrbHtml(nbrbHtml, extendedFiat);
+    if (parsedMyfinFiat) {
+      extendedFiat = parsedMyfinFiat.extendedFiat;
+      for (const code of Object.keys(parsedMyfinFiat.extendedFiat)) {
+        myfinFetchedCodes.add(code);
+      }
+      coreRates = extractCoreExchangeRates(extendedFiat, fallback);
+      source = 'myfin.by';
+    }
+
+    if (cryptoHtml) {
+      const parsedCrypto = parseMyfinCryptoHtml(cryptoHtml);
+      for (const [sym, priceUsd] of Object.entries(parsedCrypto)) {
+        cryptoRates[sym] = priceUsd;
+        myfinCryptoMatched.add(sym);
+      }
     }
   } catch {
-    // Continue to mirror
+    // Continue to Belarus NBRB / open mirrors below
   }
 
-  // jsDelivr currency-api returns both all fiat currencies AND cryptocurrencies vs USD
-  try {
-    const mirrorData = (await tryFetchJson(
-      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json'
-    )) as { usd?: Record<string, unknown> };
-
-    if (mirrorData?.usd) {
-      if (!coreRates) {
-        const parsedMirror = parseUsdRatesToBaseUsd(mirrorData.usd, fallback);
-        if (parsedMirror) {
-          coreRates = parsedMirror;
-          extendedFiat = parseExtendedFiatRates(mirrorData.usd, extendedFiat);
-          source = 'currency-api';
-        }
-      }
-      cryptoRates = parseCryptoUsdFromCurrencyApi(mirrorData.usd, cryptoSymbols, cryptoRates);
-      if (source && !source.includes('crypto')) {
-        source = `${source} + crypto`;
-      }
-    }
-  } catch {
-    // Try CoinGecko simple price fallback for known coins if jsDelivr failed
+  // 2. Fallback Belarus official NBRB JSON API if myfin.by HTML failed
+  if (!coreRates) {
     try {
-      const ids = KNOWN_CRYPTO_CATALOG.filter((k) =>
-        cryptoSymbols.some((s) => s.toUpperCase() === k.symbol) && k.coingeckoId
-      )
-        .map((k) => k.coingeckoId!)
-        .join(',');
-      if (ids) {
-        const cgData = (await tryFetchJson(
-          `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd`
-        )) as Record<string, { usd?: number }>;
-        for (const k of KNOWN_CRYPTO_CATALOG) {
-          if (k.coingeckoId && cgData?.[k.coingeckoId]?.usd) {
-            cryptoRates[k.symbol] = roundRate(Number(cgData[k.coingeckoId].usd));
+      const nbrbJson = await tryFetchJson('https://api.nbrb.by/exrates/rates?periodicity=0');
+      const parsedNbrb = parseNbrbApiRates(nbrbJson, extendedFiat);
+      if (parsedNbrb) {
+        extendedFiat = parsedNbrb;
+        for (const code of Object.keys(parsedNbrb)) {
+          myfinFetchedCodes.add(code);
+        }
+        coreRates = extractCoreExchangeRates(extendedFiat, fallback);
+        source = 'myfin.by / НБРБ';
+      }
+    } catch {
+      // Continue to open mirrors
+    }
+  }
+
+  // 3. Fill any missing exotic fiat currencies or missing crypto tickers (e.g. TON, USDT, BNB)
+  try {
+    const missingCrypto = cryptoSymbols.filter((s) => !myfinCryptoMatched.has(s.toUpperCase()));
+    if (!coreRates || missingCrypto.length > 0) {
+      const mirrorData = (await tryFetchJson(
+        'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json'
+      )) as { usd?: Record<string, unknown> };
+
+      if (mirrorData?.usd) {
+        const parsedExtraFiat = parseExtendedFiatRates(mirrorData.usd, extendedFiat);
+        for (const [code, val] of Object.entries(parsedExtraFiat)) {
+          if (!myfinFetchedCodes.has(code)) {
+            extendedFiat[code] = val;
+          }
+        }
+        if (!coreRates) {
+          const parsedMirror = parseUsdRatesToBaseUsd(mirrorData.usd, fallback);
+          if (parsedMirror) {
+            coreRates = parsedMirror;
+            source = 'currency-api';
+          }
+        }
+        for (const sym of missingCrypto) {
+          const upper = sym.toUpperCase();
+          const rawVal = mirrorData.usd[upper.toLowerCase()] ?? mirrorData.usd[upper];
+          const perUsd = Number(rawVal);
+          if (Number.isFinite(perUsd) && perUsd > 0) {
+            cryptoRates[upper] = storePreciseRate(1 / perUsd);
+            myfinCryptoMatched.add(upper);
           }
         }
       }
+    }
+  } catch {
+    // Try open.er-api.com fallback for fiat if jsDelivr failed
+    if (!coreRates) {
+      try {
+        const data = (await tryFetchJson('https://open.er-api.com/v6/latest/USD')) as {
+          rates?: Record<string, unknown>;
+        };
+        const parsed = parseUsdRatesToBaseUsd(data?.rates, fallback);
+        if (parsed) {
+          coreRates = parsed;
+          extendedFiat = parseExtendedFiatRates(data?.rates, extendedFiat);
+          source = 'open.er-api.com';
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  // 4. Fill remaining crypto symbols from myfin.by page 2 and tonapi.io (TON), avoiding rate-limited CoinGecko
+  const stillMissingCrypto = cryptoSymbols.filter((s) => !myfinCryptoMatched.has(s.toUpperCase()));
+  if (stillMissingCrypto.length > 0) {
+    try {
+      const page2Html = await tryFetchText('https://myfin.by/crypto-rates?page=2');
+      const parsedP2 = parseMyfinCryptoHtml(page2Html);
+      for (const [sym, priceUsd] of Object.entries(parsedP2)) {
+        if (!myfinCryptoMatched.has(sym)) {
+          cryptoRates[sym] = priceUsd;
+          myfinCryptoMatched.add(sym);
+        }
+      }
     } catch {
-      // Retain existing crypto fallback prices
+      // Ignore
+    }
+
+    if (!myfinCryptoMatched.has('TON') && stillMissingCrypto.some((s) => s.toUpperCase() === 'TON')) {
+      try {
+        const tonData = (await tryFetchJson(
+          'https://tonapi.io/v2/rates?tokens=ton&currencies=usd'
+        )) as { rates?: { TON?: { prices?: { USD?: number } } } };
+        const tonUsd = Number(tonData?.rates?.TON?.prices?.USD);
+        if (Number.isFinite(tonUsd) && tonUsd > 0) {
+          cryptoRates.TON = storePreciseRate(tonUsd);
+          myfinCryptoMatched.add('TON');
+        }
+      } catch {
+        // Retain fallback TON price
+      }
     }
   }
 
   if (!coreRates) {
-    throw new Error('Не удалось загрузить свежие курсы валют.');
+    throw new Error('Не удалось загрузить свежие курсы валют с myfin.by.');
   }
 
   return {
@@ -421,6 +625,6 @@ export async function fetchLatestExchangeRates(
     extendedFiatRates: extendedFiat,
     cryptoRates,
     updatedAt: new Date().toISOString(),
-    source: source || 'open.er-api.com',
+    source: source || 'myfin.by',
   };
 }

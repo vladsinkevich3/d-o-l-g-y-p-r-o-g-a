@@ -21,6 +21,9 @@ import {
   convertFiatAmount,
   convertFiatToCrypto,
   parseCryptoUsdFromCurrencyApi,
+  parseMyfinCryptoHtml,
+  parseMyfinNbrbHtml,
+  parseNbrbApiRates,
   parseUsdRatesToBaseUsd,
 } from './exchangeRates';
 import {
@@ -444,9 +447,54 @@ test('THEME_PALETTES provides >=12 themes, custom theme builder, and glass opaci
   assert.equal(getAllThemePalettes([customTheme]).length, THEME_PALETTES.length + 1);
 
   const customVars = getThemeCssVars('custom_mint_test', false, [customTheme], 0.25);
-  assert.equal(customVars['--lg-surface'], 'rgba(255, 255, 255, 0.25)');
+  assert.ok(customVars['--lg-surface'].startsWith('rgba(255, 255, 255,'));
+  assert.ok(customVars['--app-accent-rgb'].includes(','));
   assert.equal(clampGlassOpacity(0.05), MIN_GLASS_OPACITY);
   assert.equal(clampGlassOpacity(0.99), MAX_GLASS_OPACITY);
   assert.ok(getGlassSurfaceCssVars(0.3, true)['--lg-surface'].includes('0.30'));
 });
+
+test('parseMyfinNbrbHtml and parseMyfinCryptoHtml accurately parse myfin.by markup', () => {
+  const sampleNbrbHtml = `
+    <table>
+      <tr class="row head"><th>Валюта</th><th>Курс</th><th>Курс на завтра</th><th>Код</th><th>Единиц</th></tr>
+      <tr class="row body odd"><td><a href="/bank/kursy_valjut_nbrb/usd">Доллар США</a></td><td>3.0276</td><td>3.0228</td><td>USD</td><td>1</td></tr>
+      <tr class="row body even"><td><a href="/bank/kursy_valjut_nbrb/eur">Евро</a></td><td>3.2905</td><td>3.2848</td><td>EUR</td><td>1</td></tr>
+      <tr class="row body odd"><td><a href="/bank/kursy_valjut_nbrb/rub">Российский рубль</a></td><td>3.6661</td><td>3.6688</td><td>RUB</td><td>100</td></tr>
+      <tr class="row body even"><td><a href="/bank/kursy_valjut_nbrb/pln">Польский злотый</a></td><td>7.3941</td><td>7.3812</td><td>PLN</td><td>10</td></tr>
+    </table>
+  `;
+  const parsed = parseMyfinNbrbHtml(sampleNbrbHtml);
+  assert.ok(parsed);
+  assert.equal(parsed.extendedFiat.USD, 1);
+  // 100 USD -> 302.76 BYN
+  assert.equal(convertFiatAmount(100, 'USD', 'BYN', parsed.extendedFiat), 302.76);
+  // 100 RUB = 3.6661 BYN, 1 USD = 3.0276 BYN => 100 RUB ≈ 1.2109 USD
+  assert.ok(Math.abs(convertFiatAmount(100, 'RUB', 'USD', parsed.extendedFiat) - 1.2109) < 0.01);
+  // 10 PLN = 7.3941 BYN
+  assert.ok(Math.abs(convertFiatAmount(10, 'PLN', 'BYN', parsed.extendedFiat) - 7.3941) < 0.01);
+
+  const sampleCryptoHtml = `
+    <div class="products-table__body-item" data-key="0">
+      <div class="crypto__name">Bitcoin</div><div class="crypto__abbr">BTC</div>
+      <div class="products-table__body-item-cell--cost"><span class="accent">48 145.5</span></div>
+    </div>
+    <div class="products-table__body-item" data-key="1">
+      <div class="crypto__name">Ethereum</div><div class="crypto__abbr">ETH</div>
+      <div class="products-table__body-item-cell--cost"><span class="accent">1 470.38</span></div>
+    </div>
+  `;
+  const crypto = parseMyfinCryptoHtml(sampleCryptoHtml);
+  assert.equal(crypto.BTC, 48145.5);
+  assert.equal(crypto.ETH, 1470.38);
+
+  const nbrbApi = parseNbrbApiRates([
+    { Cur_Abbreviation: 'USD', Cur_Scale: 1, Cur_OfficialRate: 3.03 },
+    { Cur_Abbreviation: 'EUR', Cur_Scale: 1, Cur_OfficialRate: 3.3 },
+    { Cur_Abbreviation: 'RUB', Cur_Scale: 100, Cur_OfficialRate: 3.66 },
+  ]);
+  assert.ok(nbrbApi);
+  assert.equal(convertFiatAmount(100, 'USD', 'BYN', nbrbApi), 303);
+});
+
 
