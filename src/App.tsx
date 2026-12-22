@@ -17,7 +17,7 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
-import { motion, MotionConfig } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { OverviewView } from './components/OverviewView';
 import { RatesView } from './components/RatesView';
 import { RatesPanelProps } from './components/RatesPanel';
@@ -85,15 +85,18 @@ import {
   roundRate,
 } from './utils/exchangeRates';
 import {
+  BackgroundStyle,
   clampGlassOpacity,
   CustomThemeDefinition,
   DEFAULT_GLASS_OPACITY,
   getAllThemePalettes,
   getThemeCssVars,
   getThemePalette,
+  isValidBackgroundStyle,
   isValidPaletteId,
   PaletteId,
 } from './utils/themePalettes';
+import { PILL_SPRING, VIEW_TRANSITION } from './utils/motionPresets';
 import {
   getSeedCategories,
   getSeedPeople,
@@ -185,6 +188,10 @@ export default function App() {
   const [disableFloating, setDisableFloating] = useState<boolean>(() =>
     readStorage<boolean>('balans_disable_floating_v1', () => true)
   );
+  const [bgStyle, setBgStyle] = useState<BackgroundStyle>(() => {
+    const saved = readStorage<unknown>('balans_bg_style_v1', () => 'streaks');
+    return isValidBackgroundStyle(saved) ? saved : 'streaks';
+  });
   const [bgBrightness, setBgBrightness] = useState<number>(() =>
     readStorage<number>('balans_bg_brightness_v1', () => 1.5)
   );
@@ -192,9 +199,10 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem('balans_disable_floating_v1', JSON.stringify(disableFloating));
+      localStorage.setItem('balans_bg_style_v1', JSON.stringify(bgStyle));
       localStorage.setItem('balans_bg_brightness_v1', JSON.stringify(bgBrightness));
     } catch {}
-  }, [disableFloating, bgBrightness]);
+  }, [disableFloating, bgStyle, bgBrightness]);
 
   const [glassOpacity, setGlassOpacity] = useState<number>(() =>
     clampGlassOpacity(readStorage<number>(LS_KEYS.glassOpacity, () => DEFAULT_GLASS_OPACITY))
@@ -948,8 +956,29 @@ export default function App() {
         className={`min-h-screen liquid-canvas text-slate-900 dark:text-slate-100 transition-colors ${
           disableFloating ? 'static-interface' : ''
         }`}
+        data-bg-style={bgStyle}
         style={{ '--bg-brightness': bgBrightness } as React.CSSProperties}
       >
+        {/* Cross-fading themed atmospheric backdrop (Streaks / Waves / Glow) */}
+        <div className="liquid-backdrop-stage" aria-hidden="true">
+          <div
+            className={`liquid-backdrop-layer liquid-backdrop-streaks ${
+              bgStyle === 'streaks' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          <div
+            className={`liquid-backdrop-layer liquid-backdrop-waves ${
+              bgStyle === 'waves' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          <div
+            className={`liquid-backdrop-layer liquid-backdrop-glow ${
+              bgStyle === 'glow' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </div>
+        <div className="liquid-backdrop-veil" aria-hidden="true" />
+
         {/* Sticky Liquid Glass Top Bar (with iOS Safe Area insets) */}
         <header className="glass-header">
           <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-[52px] sm:h-16 py-1 sm:py-0 flex items-center justify-between gap-2 sm:gap-6">
@@ -987,7 +1016,7 @@ export default function App() {
                     {active && (
                       <motion.span
                         layoutId="desktop-nav-pill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        transition={PILL_SPRING}
                         className="absolute inset-0 glass-segment-active rounded-full"
                       />
                     )}
@@ -1099,12 +1128,14 @@ export default function App() {
             </div>
           )}
 
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={VIEW_TRANSITION}
+            >
               {activeTab === 'overview' && (
                 <OverviewView
                   summaries={summaries}
@@ -1125,6 +1156,8 @@ export default function App() {
                   transactions={transactions}
                   people={people}
                   categories={categories}
+                  baseCurrency={baseCurrency}
+                  rates={rates}
                   onAddNew={() => handleOpenNewTx()}
                   onAddBulk={() => handleOpenNewTx({ bulk: true })}
                   onEdit={handleEditTxOpen}
@@ -1171,6 +1204,8 @@ export default function App() {
                   isDark={isDark}
                   disableFloating={disableFloating}
                   onToggleDisableFloating={setDisableFloating}
+                  bgStyle={bgStyle}
+                  onChangeBgStyle={setBgStyle}
                   bgBrightness={bgBrightness}
                   onChangeBgBrightness={setBgBrightness}
                   onSelectPalette={setPaletteId}
@@ -1192,7 +1227,8 @@ export default function App() {
                   onDeleteCategory={handleDeleteCategory}
                 />
               )}
-          </motion.div>
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         {/* Mobile Floating Liquid Glass Bottom Dock */}
@@ -1218,7 +1254,7 @@ export default function App() {
                   {active && (
                     <motion.span
                       layoutId="mobile-nav-pill"
-                      transition={{ type: 'spring', stiffness: 460, damping: 35, mass: 0.78 }}
+                      transition={PILL_SPRING}
                       className="absolute inset-0 glass-segment-active rounded-[21px]"
                     />
                   )}

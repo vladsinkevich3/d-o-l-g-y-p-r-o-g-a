@@ -239,6 +239,138 @@ export function computePersonBalances(
   });
 }
 
+export interface ActiveDebtItem {
+  transaction: DebtTransaction;
+  remainingAmount: number;
+  originalAmount: number;
+  isPartial: boolean;
+}
+
+export interface ActiveDebtCurrencyGroup {
+  currency: CurrencyCode;
+  net: number;
+  absAmount: number;
+  direction: 'owed_to_me' | 'i_owe';
+  items: ActiveDebtItem[];
+  unmatchedAmount: number;
+}
+
+export interface ActiveDebtPersonGroup {
+  person: Person;
+  currencyGroups: ActiveDebtCurrencyGroup[];
+  totalInBase: number;
+  overallDirection: 'owed_to_me' | 'i_owe' | 'settled';
+  debtSinceDate: string | null;
+  debtDays: number;
+}
+
+/**
+ * Matches each person's current net balance per currency against their most recent
+ * transactions of the corresponding debt direction (LIFO), flagging the oldest
+ * contributing entry as partial if only part of it remains unpaid.
+ */
+export function computeActiveDebtsByPerson(
+  people: Person[],
+  transactions: DebtTransaction[],
+  baseCurrency: CurrencyCode,
+  rates: ExchangeRates = DEFAULT_EXCHANGE_RATES_TO_USD,
+  referenceDateISO: string = new Date().toISOString().slice(0, 10)
+): ActiveDebtPersonGroup[] {
+  const results: ActiveDebtPersonGroup[] = [];
+
+  for (const person of people) {
+    const personTxs = transactions.filter((t) => t.personId === person.id);
+    if (personTxs.length === 0) continue;
+
+    const currencyMap = new Map<CurrencyCode, number>();
+    for (const tx of personTxs) {
+      const prev = currencyMap.get(tx.currency) ?? 0;
+      currencyMap.set(tx.currency, roundCents(prev + getTransactionSignedDelta(tx.type, tx.amount)));
+    }
+
+    const currencyGroups: ActiveDebtCurrencyGroup[] = [];
+    let totalInBase = 0;
+
+    for (const [currency, rawNet] of currencyMap.entries()) {
+      const net = roundCents(rawNet);
+      if (net === 0) continue;
+
+      const direction: 'owed_to_me' | 'i_owe' = net > 0 ? 'owed_to_me' : 'i_owe';
+      const primaryType: TransactionType = direction === 'owed_to_me' ? 'lent' : 'i_borrowed';
+      const fallbackType: TransactionType = direction === 'owed_to_me' ? 'i_returned' : 'returned_to_me';
+      let remainingToCover = Math.abs(net);
+
+      const sortNewestFirst = (a: DebtTransaction, b: DebtTransaction) =>
+        b.date.localeCompare(a.date) || b.id.localeCompare(a.id);
+
+      const primaryCandidates = personTxs
+        .filter((tx) => tx.currency === currency && tx.type === primaryType)
+        .sort(sortNewestFirst);
+
+      const items: ActiveDebtItem[] = [];
+
+      const consume = (list: DebtTransaction[]) => {
+        for (const tx of list) {
+          if (remainingToCover <= 0) break;
+          const orig = Math.abs(roundCents(tx.amount));
+          if (orig <= 0) continue;
+          const applied = roundCents(Math.min(orig, remainingToCover));
+          items.push({
+            transaction: tx,
+            remainingAmount: applied,
+            originalAmount: orig,
+            isPartial: applied < orig,
+          });
+          remainingToCover = roundCents(remainingToCover - applied);
+        }
+      };
+
+      consume(primaryCandidates);
+      if (remainingToCover > 0) {
+        const fallbackCandidates = personTxs
+          .filter((tx) => tx.currency === currency && tx.type === fallbackType)
+          .sort(sortNewestFirst);
+        consume(fallbackCandidates);
+      }
+
+      totalInBase = roundCents(
+        totalInBase + convertCurrency(net, currency, baseCurrency, rates)
+      );
+
+      currencyGroups.push({
+        currency,
+        net,
+        absAmount: Math.abs(net),
+        direction,
+        items,
+        unmatchedAmount: remainingToCover > 0 ? remainingToCover : 0,
+      });
+    }
+
+    if (currencyGroups.length === 0) continue;
+
+    currencyGroups.sort((a, b) => b.absAmount - a.absAmount);
+    const { debtSinceDate, debtDays } = computeDebtDuration(
+      personTxs,
+      baseCurrency,
+      rates,
+      referenceDateISO
+    );
+
+    results.push({
+      person,
+      currencyGroups,
+      totalInBase,
+      overallDirection: getDirection(totalInBase),
+      debtSinceDate,
+      debtDays,
+    });
+  }
+
+  results.sort((a, b) => Math.abs(b.totalInBase) - Math.abs(a.totalInBase));
+  return results;
+}
+
 export function computeTotalsByDirection(
   summaries: PersonBalanceSummary[],
   baseCurrency: CurrencyCode,

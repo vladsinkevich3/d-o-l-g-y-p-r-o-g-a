@@ -1,5 +1,6 @@
 export type BuiltinPaletteId =
   | 'ocean'
+  | 'ruby'
   | 'graphite'
   | 'emerald'
   | 'violet'
@@ -11,6 +12,22 @@ export type BuiltinPaletteId =
   | 'citrus'
   | 'bronze'
   | 'frost';
+
+export type BackgroundStyle = 'streaks' | 'waves' | 'glow';
+
+export const BACKGROUND_STYLE_OPTIONS: {
+  id: BackgroundStyle;
+  label: string;
+  description: string;
+}[] = [
+  { id: 'streaks', label: 'Полосы', description: 'Вертикальные световые ленты' },
+  { id: 'waves', label: 'Волны', description: 'Плавные слоёные переходы' },
+  { id: 'glow', label: 'Градиент', description: 'Мягкое свечение' },
+];
+
+export function isValidBackgroundStyle(value: unknown): value is BackgroundStyle {
+  return value === 'streaks' || value === 'waves' || value === 'glow';
+}
 
 export type PaletteId = BuiltinPaletteId | `custom_${string}`;
 
@@ -45,9 +62,9 @@ export interface ThemePaletteDefinition {
   dark: ThemeModeTokens;
 }
 
-export const DEFAULT_GLASS_OPACITY = 0.30;
-export const MIN_GLASS_OPACITY = 0.12;
-export const MAX_GLASS_OPACITY = 0.68;
+export const DEFAULT_GLASS_OPACITY = 0.44;
+export const MIN_GLASS_OPACITY = 0.16;
+export const MAX_GLASS_OPACITY = 0.72;
 
 export const THEME_PALETTES: ThemePaletteDefinition[] = [
   {
@@ -79,6 +96,37 @@ export const THEME_PALETTES: ThemePaletteDefinition[] = [
       ambient2: 'rgba(29, 78, 216, 0.28)',
       ambient3: 'rgba(15, 23, 42, 0.5)',
       chartPrimary: '#38BDF8',
+    },
+  },
+  {
+    id: 'ruby',
+    name: 'Рубин',
+    description: 'Алые и золотые полосы',
+    swatchLight: '#C81E4F',
+    swatchDark: '#FB7185',
+    light: {
+      accent: '#B91C4A',
+      accentHover: '#9F1239',
+      accentFg: '#FFFFFF',
+      accentSoft: 'rgba(185, 28, 74, 0.14)',
+      accentBorder: 'rgba(185, 28, 74, 0.32)',
+      canvas: '#FBF1EF',
+      ambient1: 'rgba(225, 29, 72, 0.42)',
+      ambient2: 'rgba(245, 158, 11, 0.46)',
+      ambient3: 'rgba(251, 146, 60, 0.38)',
+      chartPrimary: '#D97706',
+    },
+    dark: {
+      accent: '#FB7185',
+      accentHover: '#FDA4AF',
+      accentFg: '#2E0712',
+      accentSoft: 'rgba(251, 113, 133, 0.22)',
+      accentBorder: 'rgba(251, 113, 133, 0.40)',
+      canvas: '#1A040A',
+      ambient1: 'rgba(220, 38, 92, 0.56)',
+      ambient2: 'rgba(245, 158, 11, 0.52)',
+      ambient3: 'rgba(159, 18, 57, 0.54)',
+      chartPrimary: '#FBBF24',
     },
   },
   {
@@ -553,34 +601,48 @@ export function getGlassSurfaceCssVars(
   isDark: boolean
 ): Record<string, string> {
   const alpha = clampGlassOpacity(glassOpacity);
-  const hoverAlpha = Math.min(0.88, alpha + 0.11);
-  const strongAlpha = Math.min(0.92, alpha + 0.18);
-  const blurPx = Math.round(20 + (1 - alpha) * 18); // lighter glass gets richer refraction blur
+  const hoverAlpha = Math.min(0.90, alpha + 0.10);
+  const strongAlpha = Math.min(0.94, alpha + 0.16);
+  const blurPx = Math.round(22 + (1 - alpha) * 18);
 
   if (isDark) {
+    // Slightly firmer readable scrim on dark glass while preserving crisp specular rim & color refraction
+    const darkSurface = Math.min(0.82, alpha + 0.08);
     return {
-      '--lg-surface': `rgba(17, 23, 38, ${alpha.toFixed(2)})`,
-      '--lg-surface-hover': `rgba(26, 35, 56, ${hoverAlpha.toFixed(2)})`,
-      '--lg-surface-strong': `rgba(13, 18, 30, ${strongAlpha.toFixed(2)})`,
-      '--lg-surface-subtle': `rgba(255, 255, 255, ${(0.045 + alpha * 0.06).toFixed(3)})`,
-      '--lg-segment-active': `rgba(255, 255, 255, ${(0.14 + alpha * 0.08).toFixed(2)})`,
+      '--lg-surface': `rgba(12, 16, 26, ${alpha.toFixed(2)})`,
+      '--lg-surface-readable': `rgba(12, 16, 26, ${darkSurface.toFixed(2)})`,
+      '--lg-surface-hover': `rgba(22, 30, 46, ${hoverAlpha.toFixed(2)})`,
+      '--lg-surface-strong': `rgba(10, 14, 24, ${strongAlpha.toFixed(2)})`,
+      '--lg-surface-subtle': `rgba(255, 255, 255, ${(0.065 + alpha * 0.065).toFixed(3)})`,
+      '--lg-segment-active': `rgba(255, 255, 255, ${(0.18 + alpha * 0.08).toFixed(2)})`,
+      '--lg-backdrop-bright': '0.92',
       '--lg-blur': `${blurPx}px`,
     };
   }
 
-  const lightAlpha = Math.min(0.84, alpha + 0.10);
-  const lightHover = Math.min(0.92, lightAlpha + 0.12);
-  const lightStrong = Math.min(0.94, lightAlpha + 0.20);
-  const lightSubtle = Math.max(0.22, alpha - 0.02);
+  // Light glass needs crisp bright frost so dark text keeps >= 4.5:1 contrast over vivid streaks
+  const lightAlpha = Math.min(0.86, alpha + 0.16);
+  const lightReadable = Math.min(0.90, lightAlpha + 0.08);
+  const lightHover = Math.min(0.94, lightAlpha + 0.10);
+  const lightStrong = Math.min(0.95, lightAlpha + 0.16);
+  const lightSubtle = Math.min(0.76, Math.max(0.42, alpha + 0.08));
 
   return {
     '--lg-surface': `rgba(255, 255, 255, ${lightAlpha.toFixed(2)})`,
+    '--lg-surface-readable': `rgba(255, 255, 255, ${lightReadable.toFixed(2)})`,
     '--lg-surface-hover': `rgba(255, 255, 255, ${lightHover.toFixed(2)})`,
     '--lg-surface-strong': `rgba(255, 255, 255, ${lightStrong.toFixed(2)})`,
     '--lg-surface-subtle': `rgba(255, 255, 255, ${lightSubtle.toFixed(2)})`,
-    '--lg-segment-active': `rgba(255, 255, 255, ${Math.min(0.96, lightAlpha + 0.36).toFixed(2)})`,
+    '--lg-segment-active': `rgba(255, 255, 255, ${Math.min(0.98, lightAlpha + 0.28).toFixed(2)})`,
+    '--lg-backdrop-bright': '1.06',
     '--lg-blur': `${blurPx}px`,
   };
+}
+
+function extractRgbTriplet(color: string, fallback: string): string {
+  const m = color.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (m) return `${m[1]}, ${m[2]}, ${m[3]}`;
+  return fallback;
 }
 
 export function getThemeCssVars(
@@ -593,10 +655,19 @@ export function getThemeCssVars(
   const mode = isDark ? palette.dark : palette.light;
   const accentRgb = hexToRgb(mode.accent);
   const chartRgb = hexToRgb(mode.chartPrimary);
+  const accentTriplet = `${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}`;
+  const chartTriplet = `${chartRgb.r}, ${chartRgb.g}, ${chartRgb.b}`;
+  const ambient1Rgb = extractRgbTriplet(mode.ambient1, accentTriplet);
+  const ambient2Rgb = extractRgbTriplet(mode.ambient2, chartTriplet);
+  const ambient3Rgb = extractRgbTriplet(mode.ambient3, accentTriplet);
+
   return {
     '--app-accent': mode.accent,
-    '--app-accent-rgb': `${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}`,
-    '--app-chart-rgb': `${chartRgb.r}, ${chartRgb.g}, ${chartRgb.b}`,
+    '--app-accent-rgb': accentTriplet,
+    '--app-chart-rgb': chartTriplet,
+    '--app-ambient1-rgb': ambient1Rgb,
+    '--app-ambient2-rgb': ambient2Rgb,
+    '--app-ambient3-rgb': ambient3Rgb,
     '--app-accent-hover': mode.accentHover,
     '--app-accent-fg': mode.accentFg,
     '--app-accent-soft': mode.accentSoft,

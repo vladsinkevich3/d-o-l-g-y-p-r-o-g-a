@@ -1,20 +1,30 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Download, Image as ImageIcon, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import {
   Category,
   CURRENCIES,
   CurrencyCode,
   DebtTransaction,
+  ExchangeRates,
   Person,
   TRANSACTION_TYPE_LABELS,
   TransactionType,
 } from '../types/debt';
-import { formatDateRu, formatDurationRu, formatMoney } from '../utils/debtMath';
+import {
+  computeActiveDebtsByPerson,
+  formatDateRu,
+  formatDurationRu,
+  formatMoney,
+} from '../utils/debtMath';
+import { PILL_SPRING, VIEW_TRANSITION } from '../utils/motionPresets';
 
 export function TransactionsView({
   transactions,
   people,
   categories,
+  baseCurrency,
+  rates,
   onAddNew,
   onAddBulk,
   onEdit,
@@ -25,6 +35,8 @@ export function TransactionsView({
   transactions: DebtTransaction[];
   people: Person[];
   categories: Category[];
+  baseCurrency: CurrencyCode;
+  rates: ExchangeRates;
   onAddNew: () => void;
   onAddBulk: () => void;
   onEdit: (tx: DebtTransaction) => void;
@@ -32,6 +44,7 @@ export function TransactionsView({
   onViewReceipt: (receiptId: string) => void;
   onExportExcel?: () => void;
 }) {
+  const [viewMode, setViewMode] = useState<'all' | 'active'>('all');
   const [search, setSearch] = useState('');
   const [personFilter, setPersonFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
@@ -72,6 +85,55 @@ export function TransactionsView({
     dateTo,
     search,
     personMap,
+    catMap,
+  ]);
+
+  const activeDebtGroups = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const baseGroups = computeActiveDebtsByPerson(people, transactions, baseCurrency, rates);
+    return baseGroups
+      .filter((group) => personFilter === 'ALL' || group.person.id === personFilter)
+      .map((group) => {
+        const personNameMatches = q ? group.person.name.toLowerCase().includes(q) : true;
+        const currencyGroups = group.currencyGroups
+          .filter((cg) => {
+            if (currencyFilter !== 'ALL' && cg.currency !== currencyFilter) return false;
+            if (typeFilter === 'lent' && cg.direction !== 'owed_to_me') return false;
+            if (typeFilter === 'i_borrowed' && cg.direction !== 'i_owe') return false;
+            if (typeFilter === 'returned_to_me' || typeFilter === 'i_returned') return false;
+            return true;
+          })
+          .map((cg) => {
+            const items = cg.items.filter((item) => {
+              const tx = item.transaction;
+              if (categoryFilter !== 'ALL' && tx.categoryId !== categoryFilter) return false;
+              if (dateFrom && tx.date < dateFrom) return false;
+              if (dateTo && tx.date > dateTo) return false;
+              if (q && !personNameMatches) {
+                const cName = catMap.get(tx.categoryId)?.name.toLowerCase() ?? '';
+                const note = tx.note.toLowerCase();
+                if (!cName.includes(q) && !note.includes(q)) return false;
+              }
+              return true;
+            });
+            return { ...cg, items };
+          })
+          .filter((cg) => cg.items.length > 0);
+        return { ...group, currencyGroups };
+      })
+      .filter((group) => group.currencyGroups.length > 0);
+  }, [
+    people,
+    transactions,
+    baseCurrency,
+    rates,
+    personFilter,
+    categoryFilter,
+    currencyFilter,
+    typeFilter,
+    dateFrom,
+    dateTo,
+    search,
     catMap,
   ]);
 
@@ -133,6 +195,53 @@ export function TransactionsView({
             <span>Новая операция</span>
           </button>
         </div>
+      </div>
+
+      {/* Mode Switch: All Transactions vs Active Debts by Person */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Режим отображения истории"
+          className="inline-flex items-center gap-1 p-1 glass-track rounded-full"
+        >
+          {(
+            [
+              { id: 'all', label: 'Все операции' },
+              { id: 'active', label: 'Активные долги' },
+            ] as const
+          ).map((mode) => {
+            const active = viewMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setViewMode(mode.id)}
+                className={`relative min-h-[38px] sm:min-h-[32px] px-4 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'text-slate-900 dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="history-view-mode-pill"
+                    transition={PILL_SPRING}
+                    className="absolute inset-0 glass-segment-active rounded-full"
+                  />
+                )}
+                <span className="relative z-10">{mode.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {viewMode === 'active' && (
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Последние записи, формирующие текущий долг каждого человека
+          </p>
+        )}
       </div>
 
       {/* Category quick filter bar */}
@@ -266,7 +375,11 @@ export function TransactionsView({
 
       {hasActiveFilters && (
         <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 px-1">
-          <span>Найдено операций: {filtered.length}</span>
+          <span>
+            {viewMode === 'active'
+              ? `Активных должников: ${activeDebtGroups.length}`
+              : `Найдено операций: ${filtered.length}`}
+          </span>
           <button
             type="button"
             onClick={resetFilters}
@@ -277,8 +390,204 @@ export function TransactionsView({
         </div>
       )}
 
-      {/* List: mobile cards (< md) + desktop table (>= md) */}
-      <div className="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden">
+      <AnimatePresence mode="wait" initial={false}>
+        {viewMode === 'active' ? (
+          <motion.div
+            key="history-active"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={VIEW_TRANSITION}
+            className="space-y-4"
+          >
+            {activeDebtGroups.length === 0 ? (
+              <div className="glass-panel rounded-2xl sm:rounded-3xl p-10 text-center space-y-3">
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  {hasActiveFilters
+                    ? 'По выбранным фильтрам активных долгов нет.'
+                    : 'Сейчас нет активных долгов — все расчёты в нулях.'}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="min-h-[40px] px-4 py-1.5 text-xs font-medium glass-control text-slate-800 dark:text-slate-100 rounded-full"
+                    >
+                      Сбросить фильтры
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('all')}
+                    className="min-h-[40px] px-4 py-1.5 text-xs font-medium glass-accent-btn rounded-full"
+                  >
+                    Показать все операции
+                  </button>
+                </div>
+              </div>
+            ) : (
+              activeDebtGroups.map((group) => (
+                <section
+                  key={group.person.id}
+                  className="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden"
+                >
+                  <div className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-900/[0.08] dark:border-white/[0.10]">
+                    <div className="min-w-0">
+                      <h2 className="text-base font-semibold text-slate-900 dark:text-white truncate">
+                        {group.person.name}
+                      </h2>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        <span>
+                          {group.overallDirection === 'owed_to_me' ? 'Должен мне' : 'Я должен'}
+                        </span>
+                        {group.debtSinceDate && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono-num">
+                              срок {formatDurationRu(group.debtDays)} (с {formatDateRu(group.debtSinceDate)})
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0">
+                      {group.currencyGroups.map((cg) => (
+                        <div
+                          key={cg.currency}
+                          className={`text-base font-bold font-mono-num whitespace-nowrap ${
+                            cg.direction === 'owed_to_me'
+                              ? 'text-slate-900 dark:text-white'
+                              : 'text-amber-700 dark:text-amber-400'
+                          }`}
+                        >
+                          {cg.direction === 'i_owe' ? '−' : ''}
+                          {formatMoney(cg.absAmount, cg.currency)}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="glass-divider">
+                    {group.currencyGroups.map((cg) => (
+                      <div key={cg.currency}>
+                        {group.currencyGroups.length > 1 && (
+                          <div className="px-4 sm:px-6 py-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            {cg.direction === 'owed_to_me' ? 'Должен мне' : 'Я должен'} ·{' '}
+                            <span className="font-mono-num">{formatMoney(cg.absAmount, cg.currency)}</span>
+                          </div>
+                        )}
+                        <div className="glass-divider">
+                          {cg.items.map((item) => {
+                            const tx = item.transaction;
+                            const category = catMap.get(tx.categoryId);
+                            return (
+                              <div
+                                key={`${cg.currency}-${tx.id}`}
+                                className="px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 glass-row-hover transition-colors"
+                              >
+                                <div className="min-w-0 space-y-1">
+                                  <div className="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span className="font-mono-num font-medium text-slate-900 dark:text-white">
+                                      {formatDateRu(tx.date)}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1">
+                                      <span
+                                        className="w-2 h-2 rounded-xs shrink-0"
+                                        style={{ backgroundColor: category?.color ?? '#64748b' }}
+                                        aria-hidden="true"
+                                      />
+                                      <span>{category?.name ?? 'Прочее'}</span>
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="font-mono-num text-accent">
+                                      {formatDurationRu(
+                                        Math.max(
+                                          0,
+                                          Math.floor(
+                                            (Date.now() - Date.parse(`${tx.date}T00:00:00Z`)) /
+                                              86400000
+                                          )
+                                        )
+                                      )}
+                                    </span>
+                                  </div>
+                                  {tx.note && (
+                                    <div className="text-xs text-slate-600 dark:text-slate-400">
+                                      {tx.note}
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                  <div className="sm:text-right">
+                                    <div
+                                      className={`text-sm font-semibold font-mono-num ${
+                                        cg.direction === 'i_owe'
+                                          ? 'text-amber-700 dark:text-amber-400'
+                                          : 'text-slate-900 dark:text-white'
+                                      }`}
+                                    >
+                                      {formatMoney(item.remainingAmount, tx.currency)}
+                                    </div>
+                                    {item.isPartial && (
+                                      <div className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                                        остаток из {formatMoney(item.originalAmount, tx.currency)}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <div className="flex items-center gap-0.5">
+                                    {tx.receiptId && (
+                                      <button
+                                        type="button"
+                                        onClick={() => onViewReceipt(tx.receiptId)}
+                                        aria-label="Открыть чек"
+                                        className="min-w-[40px] min-h-[40px] flex items-center justify-center text-accent rounded-xl"
+                                      >
+                                        <ImageIcon className="w-4 h-4" />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => onEdit(tx)}
+                                      aria-label={`Редактировать операцию ${tx.date} ${group.person.name}`}
+                                      className="min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors"
+                                    >
+                                      <Pencil className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => onDelete(tx)}
+                                      aria-label={`Удалить операцию ${tx.date} ${group.person.name}`}
+                                      className="min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl transition-colors"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))
+            )}
+          </motion.div>
+        ) : (
+          <motion.div
+            key="history-all"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={VIEW_TRANSITION}
+            className="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden"
+          >
         {filtered.length === 0 ? (
           <div className="p-10 text-center space-y-3">
             <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -492,7 +801,9 @@ export function TransactionsView({
             </div>
           </>
         )}
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

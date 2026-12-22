@@ -11,6 +11,9 @@
     --app-accent: #0071e3;
     --app-accent-rgb: 0, 113, 227;
     --app-chart-rgb: 3, 105, 161;
+    --app-ambient1-rgb: 56, 189, 248;
+    --app-ambient2-rgb: 59, 130, 246;
+    --app-ambient3-rgb: 186, 230, 253;
     --app-accent-hover: #0062c4;
     --app-accent-fg: #ffffff;
     --app-accent-soft: rgba(0, 113, 227, 0.14);
@@ -21,49 +24,53 @@
     --app-ambient-3: rgba(186, 230, 253, 0.42);
     --app-chart-primary: #0369a1;
 
-    /* Apple iOS Liquid Glass Light tokens */
+    /* Apple iOS 26 Liquid Glass Light tokens (balanced refraction + crisp AA readability) */
     --lg-blur: 32px;
-    --lg-surface: rgba(255, 255, 255, 0.40);
-    --lg-surface-hover: rgba(255, 255, 255, 0.52);
-    --lg-surface-strong: rgba(255, 255, 255, 0.62);
-    --lg-surface-subtle: rgba(255, 255, 255, 0.28);
-    --lg-track: rgba(15, 23, 42, 0.065);
-    --lg-segment-active: rgba(255, 255, 255, 0.84);
-    --lg-border: rgba(255, 255, 255, 0.78);
-    --lg-border-outer: rgba(15, 23, 42, 0.07);
-    --lg-divider: rgba(15, 23, 42, 0.07);
-    --lg-specular: rgba(255, 255, 255, 0.96);
-    --lg-rim-bottom: rgba(15, 23, 42, 0.04);
-    --lg-sheen-top: rgba(255, 255, 255, 0.32);
-    --lg-sheen-bottom: rgba(255, 255, 255, 0.08);
+    --lg-backdrop-bright: 1.06;
+    --lg-surface: rgba(255, 255, 255, 0.60);
+    --lg-surface-readable: rgba(255, 255, 255, 0.68);
+    --lg-surface-hover: rgba(255, 255, 255, 0.72);
+    --lg-surface-strong: rgba(255, 255, 255, 0.76);
+    --lg-surface-subtle: rgba(255, 255, 255, 0.52);
+    --lg-track: rgba(15, 23, 42, 0.08);
+    --lg-segment-active: rgba(255, 255, 255, 0.88);
+    --lg-border: rgba(255, 255, 255, 0.86);
+    --lg-border-outer: rgba(15, 23, 42, 0.09);
+    --lg-divider: rgba(15, 23, 42, 0.08);
+    --lg-specular: rgba(255, 255, 255, 0.98);
+    --lg-rim-bottom: rgba(15, 23, 42, 0.06);
+    --lg-sheen-top: rgba(255, 255, 255, 0.46);
+    --lg-sheen-bottom: rgba(255, 255, 255, 0.12);
     --lg-shadow:
-      0 14px 38px -12px rgba(15, 23, 42, 0.13),
-      0 3px 10px -2px rgba(15, 23, 42, 0.06);
+      0 16px 40px -14px rgba(15, 23, 42, 0.16),
+      0 3px 12px -3px rgba(15, 23, 42, 0.07);
     --lg-dock-shadow:
-      0 20px 48px -12px rgba(15, 23, 42, 0.20),
-      0 4px 14px -2px rgba(15, 23, 42, 0.09);
+      0 22px 52px -12px rgba(15, 23, 42, 0.22),
+      0 4px 16px -3px rgba(15, 23, 42, 0.10);
   }
 
   .dark {
-    --lg-surface: rgba(17, 23, 38, 0.30);
-    --lg-surface-hover: rgba(26, 35, 56, 0.41);
-    --lg-surface-strong: rgba(13, 18, 30, 0.48);
-    --lg-surface-subtle: rgba(255, 255, 255, 0.063);
-    --lg-track: rgba(255, 255, 255, 0.075);
-    --lg-segment-active: rgba(255, 255, 255, 0.16);
-    --lg-border: rgba(255, 255, 255, 0.14);
-    --lg-border-outer: rgba(255, 255, 255, 0.10);
-    --lg-divider: rgba(255, 255, 255, 0.08);
-    --lg-specular: rgba(255, 255, 255, 0.28);
-    --lg-rim-bottom: rgba(255, 255, 255, 0.05);
-    --lg-sheen-top: rgba(255, 255, 255, 0.11);
-    --lg-sheen-bottom: rgba(255, 255, 255, 0.02);
+    --lg-backdrop-bright: 0.92;
+    --lg-surface: rgba(12, 16, 26, 0.44);
+    --lg-surface-readable: rgba(12, 16, 26, 0.56);
+    --lg-surface-hover: rgba(22, 30, 46, 0.56);
+    --lg-surface-strong: rgba(10, 14, 24, 0.62);
+    --lg-surface-subtle: rgba(255, 255, 255, 0.09);
+    --lg-track: rgba(255, 255, 255, 0.095);
+    --lg-segment-active: rgba(255, 255, 255, 0.22);
+    --lg-border: rgba(255, 255, 255, 0.20);
+    --lg-border-outer: rgba(255, 255, 255, 0.12);
+    --lg-divider: rgba(255, 255, 255, 0.10);
+    --lg-specular: rgba(255, 255, 255, 0.42);
+    --lg-rim-bottom: rgba(255, 255, 255, 0.08);
+    --lg-sheen-top: rgba(255, 255, 255, 0.15);
+    --lg-sheen-bottom: rgba(255, 255, 255, 0.03);
     --lg-shadow:
-      0 18px 44px -12px rgba(0, 0, 0, 0.56),
-      0 3px 12px -2px rgba(0, 0, 0, 0.38);
+      0 20px 48px -12px rgba(0, 0, 0, 0.62),
+      0 4px 14px -2px rgba(0, 0, 0, 0.42);
     --lg-dock-shadow:
-      0 22px 52px -10px rgba(0, 0, 0, 0.72),
-      0 4px 16px -2px rgba(0, 0, 0, 0.48);
+      0 24px 56px -10px rgba(0, 0, 0, 0.78),
+      0 4px 18px -2px rgba(0, 0, 0, 0.52);
   }
 
   html {
@@ -104,13 +111,23 @@
     background-color: #0f172a;
     color: #f8fafc;
   }
+
+  /* Prevent iOS Safari auto-zoom on focus (and stuck zoom after blur) while keeping pinch-zoom accessible */
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+    select,
+    textarea {
+      font-size: 16px !important;
+      line-height: 1.35;
+    }
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Atmospheric soft accent-gradient backdrop for iOS Liquid Glass refraction */
+/* Atmospheric themed backdrop layer supporting vertical light streaks, silk waves & soft glow */
 .liquid-canvas {
   background: transparent;
   isolation: isolate;
@@ -123,70 +140,244 @@
   content: '';
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   pointer-events: none;
   background-color: var(--app-canvas);
-  transition: background-color 280ms ease;
+  transition: background-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.liquid-canvas::after {
-  content: '';
+.liquid-backdrop-stage {
   position: fixed;
-  inset: -6%;
-  z-index: -1;
+  inset: -4%;
+  z-index: -2;
   pointer-events: none;
-  background-image:
-    radial-gradient(78% 58% at 12% 6%, var(--app-ambient-1) 0%, rgba(var(--app-accent-rgb), 0.14) 40%, transparent 76%),
-    radial-gradient(72% 54% at 88% 12%, var(--app-ambient-2) 0%, rgba(var(--app-accent-rgb), 0.11) 42%, transparent 74%),
-    radial-gradient(82% 60% at 22% 56%, rgba(var(--app-accent-rgb), 0.16) 0%, transparent 72%),
-    radial-gradient(86% 64% at 62% 94%, var(--app-ambient-3) 0%, rgba(var(--app-chart-rgb), 0.12) 44%, transparent 78%),
-    linear-gradient(
-      145deg,
-      rgba(var(--app-accent-rgb), 0.10) 0%,
-      transparent 48%,
-      rgba(var(--app-accent-rgb), 0.12) 100%
-    );
-  opacity: clamp(0.45, calc(0.45 + (var(--bg-brightness, 1.5) - 1) * 0.61), 1);
+  overflow: hidden;
+  opacity: clamp(0.55, calc(0.55 + (var(--bg-brightness, 1.5) - 1) * 0.50), 1);
   filter:
-    brightness(calc(0.92 + (var(--bg-brightness, 1.5) - 1) * 0.58))
-    saturate(calc(1 + (var(--bg-brightness, 1.5) - 1) * 0.85));
+    brightness(calc(0.92 + (var(--bg-brightness, 1.5) - 1) * 0.48))
+    saturate(calc(1.02 + (var(--bg-brightness, 1.5) - 1) * 0.55));
   transform: translate3d(0, 0, 0);
   -webkit-transform: translate3d(0, 0, 0);
-  will-change: opacity, filter;
-  transition: opacity 220ms ease, filter 220ms ease;
+  transition: opacity 280ms ease, filter 280ms ease;
 }
 
-/* Primary Apple iOS Liquid Glass panel */
+.liquid-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Style 1: Silky vertical motion-blur light ribbons (organic varied widths, zero harsh pinstriping) */
+.liquid-backdrop-streaks {
+  background-image:
+    /* Soft luminous horizontal exposure flares */
+    radial-gradient(64% 34% at 12% 10%, rgba(var(--app-ambient2-rgb), 0.72) 0%, transparent 70%),
+    radial-gradient(56% 30% at 88% 40%, rgba(var(--app-ambient2-rgb), 0.66) 0%, transparent 68%),
+    radial-gradient(68% 38% at 46% 86%, rgba(var(--app-ambient3-rgb), 0.56) 0%, transparent 72%),
+    /* Varied silky vertical ribbons */
+    linear-gradient(
+      90deg,
+      rgba(var(--app-ambient1-rgb), 0.42) 0%,
+      rgba(var(--app-ambient2-rgb), 0.52) 6%,
+      rgba(0, 0, 0, 0.16) 11%,
+      rgba(var(--app-ambient1-rgb), 0.50) 17%,
+      rgba(255, 255, 255, 0.18) 21%,
+      rgba(var(--app-accent-rgb), 0.44) 27%,
+      rgba(0, 0, 0, 0.20) 34%,
+      rgba(var(--app-ambient2-rgb), 0.48) 41%,
+      rgba(var(--app-ambient1-rgb), 0.36) 49%,
+      rgba(0, 0, 0, 0.14) 55%,
+      rgba(var(--app-accent-rgb), 0.52) 62%,
+      rgba(255, 255, 255, 0.16) 68%,
+      rgba(var(--app-ambient2-rgb), 0.50) 75%,
+      rgba(0, 0, 0, 0.18) 82%,
+      rgba(var(--app-ambient1-rgb), 0.46) 89%,
+      rgba(var(--app-ambient3-rgb), 0.44) 95%,
+      rgba(var(--app-ambient1-rgb), 0.38) 100%
+    ),
+    /* Soft repeating vertical sheen for long-exposure motion texture */
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      rgba(255, 255, 255, 0.14) 9px,
+      transparent 20px,
+      rgba(0, 0, 0, 0.10) 31px,
+      transparent 45px,
+      rgba(var(--app-ambient2-rgb), 0.18) 57px,
+      transparent 73px
+    ),
+    linear-gradient(
+      175deg,
+      rgba(var(--app-ambient1-rgb), 0.44) 0%,
+      rgba(var(--app-accent-rgb), 0.34) 48%,
+      rgba(var(--app-ambient3-rgb), 0.46) 100%
+    );
+}
+
+.liquid-backdrop-streaks::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      rgba(255, 255, 255, 0.16) 5px,
+      transparent 16px,
+      rgba(0, 0, 0, 0.10) 29px,
+      transparent 44px
+    ),
+    radial-gradient(82% 38% at 50% 48%, rgba(var(--app-accent-rgb), 0.18) 0%, transparent 72%);
+  mix-blend-mode: overlay;
+  opacity: 0.65;
+}
+
+.dark .liquid-backdrop-streaks {
+  background-image:
+    radial-gradient(60% 34% at 10% 8%, rgba(var(--app-ambient2-rgb), 0.72) 0%, transparent 66%),
+    radial-gradient(54% 30% at 90% 42%, rgba(var(--app-ambient2-rgb), 0.64) 0%, transparent 64%),
+    radial-gradient(66% 38% at 44% 88%, rgba(var(--app-ambient1-rgb), 0.56) 0%, transparent 70%),
+    linear-gradient(
+      90deg,
+      rgba(var(--app-ambient1-rgb), 0.48) 0%,
+      rgba(var(--app-ambient2-rgb), 0.48) 7%,
+      rgba(0, 0, 0, 0.46) 13%,
+      rgba(var(--app-ambient1-rgb), 0.50) 20%,
+      rgba(var(--app-ambient2-rgb), 0.40) 25%,
+      rgba(0, 0, 0, 0.42) 33%,
+      rgba(var(--app-accent-rgb), 0.46) 41%,
+      rgba(0, 0, 0, 0.34) 48%,
+      rgba(var(--app-ambient1-rgb), 0.48) 57%,
+      rgba(var(--app-ambient2-rgb), 0.54) 66%,
+      rgba(0, 0, 0, 0.48) 74%,
+      rgba(var(--app-accent-rgb), 0.44) 82%,
+      rgba(var(--app-ambient1-rgb), 0.46) 91%,
+      rgba(0, 0, 0, 0.40) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      rgba(255, 255, 255, 0.08) 11px,
+      transparent 25px,
+      rgba(0, 0, 0, 0.22) 39px,
+      transparent 56px,
+      rgba(var(--app-ambient2-rgb), 0.14) 71px,
+      transparent 91px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(var(--app-ambient1-rgb), 0.44) 0%,
+      rgba(var(--app-accent-rgb), 0.28) 48%,
+      rgba(var(--app-ambient3-rgb), 0.44) 100%
+    );
+}
+
+/* Style 2: Flowing silk wave contours inspired by iOS 26 glass icon wallpaper */
+.liquid-backdrop-waves {
+  background-image:
+    radial-gradient(120% 85% at 15% 15%, rgba(var(--app-ambient1-rgb), 0.68) 0%, transparent 62%),
+    radial-gradient(95% 75% at 86% 22%, rgba(var(--app-accent-rgb), 0.62) 0%, transparent 60%),
+    radial-gradient(110% 85% at 50% 96%, rgba(var(--app-ambient2-rgb), 0.54) 0%, transparent 64%);
+}
+
+.liquid-backdrop-waves::before {
+  content: '';
+  position: absolute;
+  inset: -12% -18%;
+  background:
+    radial-gradient(68% 54% at 24% 72%, rgba(var(--app-ambient1-rgb), 0.52) 0%, rgba(var(--app-ambient1-rgb), 0.08) 60%, transparent 72%),
+    radial-gradient(58% 66% at 80% 42%, rgba(var(--app-ambient2-rgb), 0.44) 0%, transparent 68%);
+  border-radius: 44% 56% 52% 48%;
+  transform: rotate(-10deg) translate3d(0, 0, 0);
+}
+
+.liquid-backdrop-waves::after {
+  content: '';
+  position: absolute;
+  inset: -8% -14%;
+  background-image:
+    radial-gradient(88% 48% at 18% 82%, transparent 56%, rgba(255, 255, 255, 0.34) 57%, rgba(255, 255, 255, 0.06) 62%, transparent 68%),
+    radial-gradient(76% 56% at 90% 18%, transparent 52%, rgba(255, 255, 255, 0.28) 53.5%, rgba(var(--app-ambient1-rgb), 0.14) 59%, transparent 66%);
+  opacity: 0.72;
+}
+
+.dark .liquid-backdrop-waves::after {
+  opacity: 0.42;
+}
+
+/* Style 3: Soft atmospheric multi-stop glow */
+.liquid-backdrop-glow {
+  background-image:
+    radial-gradient(78% 58% at 12% 8%, var(--app-ambient-1) 0%, rgba(var(--app-accent-rgb), 0.16) 42%, transparent 76%),
+    radial-gradient(72% 54% at 88% 14%, var(--app-ambient-2) 0%, rgba(var(--app-accent-rgb), 0.14) 44%, transparent 74%),
+    radial-gradient(82% 60% at 22% 58%, rgba(var(--app-accent-rgb), 0.18) 0%, transparent 72%),
+    radial-gradient(86% 64% at 62% 94%, var(--app-ambient-3) 0%, rgba(var(--app-chart-rgb), 0.14) 44%, transparent 78%),
+    linear-gradient(
+      145deg,
+      rgba(var(--app-accent-rgb), 0.12) 0%,
+      transparent 48%,
+      rgba(var(--app-accent-rgb), 0.14) 100%
+    );
+}
+
+/* Soft contrast-balancing veil so text stays crystal legible over vivid streaks/waves */
+.liquid-backdrop-veil {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.dark .liquid-backdrop-veil {
+  background: rgba(6, 8, 14, 0.42);
+}
+
+/* Crisp readability boost for page titles & subtitles sitting directly over vivid backdrops */
+.liquid-canvas main h1 {
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.35);
+}
+
+.dark .liquid-canvas main h1 {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.48);
+}
+
+.dark .liquid-canvas main p.text-slate-600 {
+  color: rgba(241, 245, 249, 0.88);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Primary Apple iOS 26 Liquid Glass panel */
 .glass-panel {
   background:
-    linear-gradient(155deg, var(--lg-sheen-top) 0%, transparent 42%, var(--lg-sheen-bottom) 100%),
-    var(--lg-surface);
-  backdrop-filter: blur(var(--lg-blur, 32px)) saturate(205%);
-  -webkit-backdrop-filter: blur(var(--lg-blur, 32px)) saturate(205%);
+    linear-gradient(155deg, var(--lg-sheen-top) 0%, transparent 38%, var(--lg-sheen-bottom) 100%),
+    var(--lg-surface-readable, var(--lg-surface));
+  backdrop-filter: blur(var(--lg-blur, 32px)) saturate(195%) brightness(var(--lg-backdrop-bright, 1));
+  -webkit-backdrop-filter: blur(var(--lg-blur, 32px)) saturate(195%) brightness(var(--lg-backdrop-bright, 1));
   border: 1px solid var(--lg-border-outer);
   box-shadow:
-    inset 0 1px 0 0 var(--lg-specular),
+    inset 0 1px 0.5px 0 var(--lg-specular),
     inset 0 -1px 0 0 var(--lg-rim-bottom),
     inset 0 0 0 1px var(--lg-border),
     var(--lg-shadow);
   transition:
-    background-color 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease,
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Fixed Liquid Glass Top Bar always pinned at top & extending into Dynamic Island safe area */
 .glass-header {
   background:
-    linear-gradient(180deg, var(--lg-sheen-top) 0%, transparent 65%),
+    linear-gradient(180deg, var(--lg-sheen-top) 0%, transparent 68%),
     var(--lg-surface-strong);
-  backdrop-filter: blur(calc(var(--lg-blur, 32px) + 6px)) saturate(210%);
-  -webkit-backdrop-filter: blur(calc(var(--lg-blur, 32px) + 6px)) saturate(210%);
+  backdrop-filter: blur(calc(var(--lg-blur, 32px) + 6px)) saturate(205%) brightness(var(--lg-backdrop-bright, 1));
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur, 32px) + 6px)) saturate(205%) brightness(var(--lg-backdrop-bright, 1));
   border-bottom: 1px solid var(--lg-border-outer);
   box-shadow:
     inset 0 -1px 0 0 var(--lg-border),
-    0 4px 20px -8px rgba(0, 0, 0, 0.14);
+    0 6px 24px -10px rgba(0, 0, 0, 0.18);
   padding-top: env(safe-area-inset-top, 0px);
   position: fixed;
   top: 0;
@@ -196,16 +387,16 @@
   z-index: 40;
 }
 
-/* Floating iOS 26 Liquid Glass Bottom Tab Dock */
+/* Floating iOS 26 Liquid Glass Bottom Tab Dock (crisp outer specular edge + lens refraction) */
 .glass-dock {
   background:
-    linear-gradient(160deg, var(--lg-sheen-top) 0%, transparent 48%, var(--lg-sheen-bottom) 100%),
+    linear-gradient(165deg, var(--lg-sheen-top) 0%, transparent 45%, var(--lg-sheen-bottom) 100%),
     var(--lg-surface-strong);
-  backdrop-filter: blur(calc(var(--lg-blur, 32px) + 8px)) saturate(220%);
-  -webkit-backdrop-filter: blur(calc(var(--lg-blur, 32px) + 8px)) saturate(220%);
+  backdrop-filter: blur(calc(var(--lg-blur, 32px) + 10px)) saturate(215%) brightness(var(--lg-backdrop-bright, 1));
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur, 32px) + 10px)) saturate(215%) brightness(var(--lg-backdrop-bright, 1));
   border: 1px solid var(--lg-border-outer);
   box-shadow:
-    inset 0 1.5px 0 0 var(--lg-specular),
+    inset 0 1.5px 0.5px 0 var(--lg-specular),
     inset 0 -1px 0 0 var(--lg-rim-bottom),
     inset 0 0 0 1px var(--lg-border),
     var(--lg-dock-shadow);
@@ -216,35 +407,36 @@
   background:
     linear-gradient(160deg, var(--lg-sheen-top) 0%, transparent 40%, var(--lg-sheen-bottom) 100%),
     var(--lg-surface-strong);
-  backdrop-filter: blur(calc(var(--lg-blur, 32px) + 10px)) saturate(205%);
-  -webkit-backdrop-filter: blur(calc(var(--lg-blur, 32px) + 10px)) saturate(205%);
+  backdrop-filter: blur(calc(var(--lg-blur, 32px) + 12px)) saturate(200%) brightness(var(--lg-backdrop-bright, 1));
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur, 32px) + 12px)) saturate(200%) brightness(var(--lg-backdrop-bright, 1));
   border: 1px solid var(--lg-border-outer);
   box-shadow:
-    inset 0 1px 0 0 var(--lg-specular),
+    inset 0 1.5px 0 0 var(--lg-specular),
     inset 0 0 0 1px var(--lg-border),
     var(--lg-dock-shadow);
 }
 
-/* Segmented track & active glass capsule */
+/* Segmented track & optical active glass capsule lens */
 .glass-track {
   background: var(--lg-track);
-  border: 1px solid rgba(var(--app-accent-rgb), 0.06);
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(var(--app-accent-rgb), 0.08);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
 .dark .glass-track {
-  border-color: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.24);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .glass-segment-active {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.02) 100%),
     var(--lg-segment-active);
   box-shadow:
-    inset 0 1px 0 0 var(--lg-specular),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 3px 10px -2px rgba(15, 23, 42, 0.14);
+    inset 0 1px 0.5px 0 var(--lg-specular),
+    inset 0 -0.5px 0 0 var(--lg-rim-bottom),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 4px 14px -3px rgba(15, 23, 42, 0.18);
 }
 
 /* Secondary frosted interactive controls & inputs */

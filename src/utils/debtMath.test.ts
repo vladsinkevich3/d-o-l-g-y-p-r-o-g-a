@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildReminderMessage,
   buildTelegramReminderUrl,
+  computeActiveDebtsByPerson,
   computeBulkSplit,
   computeCategoryStats,
   computeDebtDuration,
@@ -452,6 +453,8 @@ test('THEME_PALETTES provides >=12 themes, custom theme builder, and glass opaci
   assert.equal(clampGlassOpacity(0.05), MIN_GLASS_OPACITY);
   assert.equal(clampGlassOpacity(0.99), MAX_GLASS_OPACITY);
   assert.ok(getGlassSurfaceCssVars(0.3, true)['--lg-surface'].includes('0.30'));
+  assert.equal(isValidPaletteId('ruby'), true);
+  assert.ok(getThemePalette('ruby').dark.ambient1.includes('rgba'));
 });
 
 test('parseMyfinNbrbHtml and parseMyfinCryptoHtml accurately parse myfin.by markup', () => {
@@ -496,5 +499,58 @@ test('parseMyfinNbrbHtml and parseMyfinCryptoHtml accurately parse myfin.by mark
   assert.ok(nbrbApi);
   assert.equal(convertFiatAmount(100, 'USD', 'BYN', nbrbApi), 303);
 });
+
+test('computeActiveDebtsByPerson matches newest debts covering net balance and flags partial entries', () => {
+  const txs: DebtTransaction[] = [
+    // Person p1: lent 50 (old), lent 10, lent 25, returned 45 => owes 40 BYN
+    // LIFO walk: takes 25 (full), then 10 (full), then 5 of 50 (partial remainder 5 out of 50)
+    { id: 't1', personId: 'p1', categoryId: 'c1', type: 'lent', amount: 50, currency: 'BYN', date: '2026-10-01', dueDate: '', note: 'Старый долг', receiptId: '' },
+    { id: 't2', personId: 'p1', categoryId: 'c1', type: 'lent', amount: 10, currency: 'BYN', date: '2026-11-10', dueDate: '', note: 'Обед', receiptId: '' },
+    { id: 't3', personId: 'p1', categoryId: 'c2', type: 'lent', amount: 25, currency: 'BYN', date: '2026-12-01', dueDate: '', note: 'Такси', receiptId: '' },
+    { id: 't4', personId: 'p1', categoryId: 'c1', type: 'returned_to_me', amount: 45, currency: 'BYN', date: '2026-12-05', dueDate: '', note: 'Часть', receiptId: '' },
+    // Person p2: settled in BYN, owes 30 USD
+    { id: 't5', personId: 'p2', categoryId: 'c1', type: 'lent', amount: 20, currency: 'BYN', date: '2026-11-01', dueDate: '', note: '', receiptId: '' },
+    { id: 't6', personId: 'p2', categoryId: 'c1', type: 'returned_to_me', amount: 20, currency: 'BYN', date: '2026-11-02', dueDate: '', note: '', receiptId: '' },
+    { id: 't7', personId: 'p2', categoryId: 'c2', type: 'lent', amount: 30, currency: 'USD', date: '2026-12-02', dueDate: '', note: 'Подписка', receiptId: '' },
+  ];
+
+  const groups = computeActiveDebtsByPerson(samplePeople, txs, 'BYN', undefined, '2026-12-10');
+  assert.equal(groups.length, 2);
+
+  const alex = groups.find((g) => g.person.id === 'p1')!;
+  assert.equal(alex.currencyGroups.length, 1);
+  assert.equal(alex.currencyGroups[0].absAmount, 40);
+  assert.equal(alex.currencyGroups[0].direction, 'owed_to_me');
+  assert.equal(alex.currencyGroups[0].items.length, 3);
+  assert.equal(alex.currencyGroups[0].items[0].transaction.id, 't3');
+  assert.equal(alex.currencyGroups[0].items[0].isPartial, false);
+  assert.equal(alex.currencyGroups[0].items[1].transaction.id, 't2');
+  assert.equal(alex.currencyGroups[0].items[1].isPartial, false);
+  assert.equal(alex.currencyGroups[0].items[2].transaction.id, 't1');
+  assert.equal(alex.currencyGroups[0].items[2].remainingAmount, 5);
+  assert.equal(alex.currencyGroups[0].items[2].originalAmount, 50);
+  assert.equal(alex.currencyGroups[0].items[2].isPartial, true);
+
+  const maria = groups.find((g) => g.person.id === 'p2')!;
+  assert.equal(maria.currencyGroups.length, 1);
+  assert.equal(maria.currencyGroups[0].currency, 'USD');
+  assert.equal(maria.currencyGroups[0].absAmount, 30);
+});
+
+test('computeActiveDebtsByPerson handles overpayment flip cleanly', () => {
+  const txs: DebtTransaction[] = [
+    { id: 't1', personId: 'p1', categoryId: 'c1', type: 'lent', amount: 15.24, currency: 'BYN', date: '2026-12-01', dueDate: '', note: '', receiptId: '' },
+    { id: 't2', personId: 'p1', categoryId: 'c1', type: 'returned_to_me', amount: 20, currency: 'BYN', date: '2026-12-05', dueDate: '', note: 'Переплата', receiptId: '' },
+  ];
+  const groups = computeActiveDebtsByPerson(samplePeople, txs, 'BYN', undefined, '2026-12-10');
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].currencyGroups[0].direction, 'i_owe');
+  assert.equal(groups[0].currencyGroups[0].absAmount, 4.76);
+  assert.equal(groups[0].currencyGroups[0].items.length, 1);
+  assert.equal(groups[0].currencyGroups[0].items[0].transaction.id, 't2');
+  assert.equal(groups[0].currencyGroups[0].items[0].remainingAmount, 4.76);
+  assert.equal(groups[0].currencyGroups[0].items[0].isPartial, true);
+});
+
 
 

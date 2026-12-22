@@ -17,6 +17,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Category, Person } from '../types/debt';
 import { generateSafeId } from '../utils/debtMath';
 import {
+  BACKGROUND_STYLE_OPTIONS,
+  BackgroundStyle,
   CustomThemeDefinition,
   DEFAULT_GLASS_OPACITY,
   getAllThemePalettes,
@@ -24,6 +26,7 @@ import {
   MIN_GLASS_OPACITY,
   PaletteId,
 } from '../utils/themePalettes';
+import { PILL_SPRING } from '../utils/motionPresets';
 import { usePWAInstall } from '../utils/usePWAInstall';
 import type { ThemeMode } from '../App';
 
@@ -64,6 +67,8 @@ export function PeopleCategoriesView({
   onSelectThemeMode,
   disableFloating,
   onToggleDisableFloating,
+  bgStyle = 'streaks',
+  onChangeBgStyle,
   bgBrightness = 1.5,
   onChangeBgBrightness,
   onAddPersonClick,
@@ -82,6 +87,8 @@ export function PeopleCategoriesView({
   isDark: boolean;
   disableFloating?: boolean;
   onToggleDisableFloating?: (enabled: boolean) => void;
+  bgStyle?: BackgroundStyle;
+  onChangeBgStyle?: (next: BackgroundStyle) => void;
   bgBrightness?: number;
   onChangeBgBrightness?: (next: number) => void;
   onSelectPalette: (id: PaletteId) => void;
@@ -292,7 +299,52 @@ export function PeopleCategoriesView({
             </button>
           </div>
 
-          <div className="pt-2 border-t border-slate-900/[0.06] dark:border-white/[0.08] space-y-2.5">
+          <div className="pt-3 border-t border-slate-900/[0.06] dark:border-white/[0.08] space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Стиль заднего фона
+                </span>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {BACKGROUND_STYLE_OPTIONS.find((o) => o.id === bgStyle)?.description}
+                </p>
+              </div>
+              <div
+                role="tablist"
+                aria-label="Стиль заднего фона"
+                className="inline-flex items-center gap-1 p-1 glass-track rounded-full self-start sm:self-auto"
+              >
+                {BACKGROUND_STYLE_OPTIONS.map((opt) => {
+                  const active = bgStyle === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => onChangeBgStyle?.(opt.id)}
+                      className={`relative min-h-[36px] sm:min-h-[30px] px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'text-slate-900 dark:text-white font-semibold'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="bg-style-pill"
+                          transition={PILL_SPRING}
+                          className="absolute inset-0 glass-segment-active rounded-full"
+                        />
+                      )}
+                      <span className="relative z-10">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-900/[0.06] dark:border-white/[0.08] space-y-2.5">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
               <span>Яркость заднего фона</span>
               <span className="font-mono-num text-accent">{Math.round(bgBrightness * 100)}%</span>
